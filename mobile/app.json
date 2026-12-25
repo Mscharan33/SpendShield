@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "SpendShield",
+    "slug": "spendshield",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FAF6F1",
+    "splash": {
+      "backgroundColor": "#9A3B1E",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.spendshield.app"
+    },
+    "android": {
+      "package": "com.spendshield.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#9A3B1E"
+      }
+    },
+    "platforms": ["ios", "android", "web"]
+  }
+}
