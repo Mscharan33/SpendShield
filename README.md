@@ -54,8 +54,8 @@ SpendShield/
 
 | Sarvam Product | Role in SpendShield | Status |
 | --- | --- | --- |
-| **Sarvam 105B** | Smart expense parser & personalized **Gullak Coach** insights | Planned (Sprint 1) |
-| **Mayura / Sarvam Translate** | Multi-language support across 10 Indian languages | Planned (Sprint 1) |
+| **Sarvam 105B** | Smart expense parser (`QuickAddModal`) & personalized **Gullak Coach** (`SarvamCoachModal`) via `POST /v2/chat/completions` | ✅ Implemented (`mobile/src/lib/sarvam.ts`) |
+| **Mayura / Sarvam Translate** | Multi-language translation across English + 10 Indian languages via `POST /translate` (`mayura:v1`) | ✅ Implemented (`mobile/src/lib/sarvam.ts`) |
 | **Saaras (STT)** | Voice expense logging in Indian languages & Hinglish | Planned (Sprint 2) |
 | **Bulbul (TTS)** | Spoken AutoPay alerts, leak warnings & savings milestones | Planned (Sprint 2) |
 | **Sarvam Prism** | `Essential` vs. `Discretionary` probability classification | Planned (Sprint 2) |

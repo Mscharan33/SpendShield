@@ -48,6 +48,7 @@ interface HomeScreenProps {
   onOpenQuickAdd: (defaultType?: 'expense' | 'income' | 'transfer') => void;
   onOpenAccounts: () => void;
   onOpenProfile: () => void;
+  onOpenCoach: () => void;
   onInspectMerchant: (merchant: string) => void;
   onEditTransaction: (tx: Transaction) => void;
   onQuickDropGullak: (goalId: string, contribution: GoalContribution, goalName: string) => void;
@@ -60,6 +61,7 @@ export function HomeScreen({
   onOpenQuickAdd,
   onOpenAccounts,
   onOpenProfile,
+  onOpenCoach,
   onInspectMerchant,
   onEditTransaction,
   onQuickDropGullak,
@@ -281,6 +283,9 @@ export function HomeScreen({
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
+            <TouchableOpacity onPress={onOpenCoach} style={styles.heroIconBtn}>
+              <Ionicons name="sparkles-outline" size={16} color={Colors.gold} />
+            </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setHideBalances((h) => !h)}
               style={styles.heroIconBtn}
@@ -399,11 +404,18 @@ export function HomeScreen({
           <Text style={[styles.insightText, { color: activeInsight.textCol }]}>
             {activeInsight.text}
           </Text>
-          <TouchableOpacity onPress={() => onNavigate(activeInsight.tab)}>
-            <Text style={[styles.insightCta, { color: activeInsight.accent }]}>
-              {activeInsight.cta}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.rowBetween}>
+            <TouchableOpacity onPress={() => onNavigate(activeInsight.tab)}>
+              <Text style={[styles.insightCta, { color: activeInsight.accent }]}>
+                {activeInsight.cta}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={onOpenCoach}>
+              <Text style={[styles.insightCta, { color: Colors.terracotta }]}>
+                Ask Gullak AI Coach ›
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Digital Gullak Preview */}

@@ -26,6 +26,7 @@ import { AccountsModal } from './src/components/AccountsModal';
 import { ProfileModal } from './src/components/ProfileModal';
 import { MerchantDetailModal } from './src/components/MerchantDetailModal';
 import { OnboardingOverlay } from './src/components/OnboardingOverlay';
+import { SarvamCoachModal } from './src/components/SarvamCoachModal';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LeaksScreen } from './src/screens/LeaksScreen';
 import { GullakScreen } from './src/screens/GullakScreen';
@@ -42,6 +43,8 @@ function SpendShieldApp() {
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
+  const [languageCode, setLanguageCode] = useState('en-IN');
   const [inspectMerchant, setInspectMerchant] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -238,6 +241,7 @@ function SpendShieldApp() {
           }}
           onOpenAccounts={() => setAccountsOpen(true)}
           onOpenProfile={() => setProfileOpen(true)}
+          onOpenCoach={() => setCoachOpen(true)}
           onInspectMerchant={setInspectMerchant}
           onEditTransaction={(tx) => {
             setEditingTx(tx);
@@ -353,6 +357,14 @@ function SpendShieldApp() {
       <OnboardingOverlay
         open={onboardingOpen}
         onFinish={() => setOnboardingOpen(false)}
+      />
+
+      <SarvamCoachModal
+        open={coachOpen}
+        onClose={() => setCoachOpen(false)}
+        state={state}
+        languageCode={languageCode}
+        onChangeLanguage={setLanguageCode}
       />
 
       {toast && (

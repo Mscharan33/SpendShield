@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Switch,
@@ -13,6 +14,7 @@ import { Account, Transaction, TransactionType } from '../types';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/seed';
 import { guessCategory } from '../lib/finance';
 import { generateId, todayISO } from '../lib/format';
+import { parseNaturalExpense } from '../lib/sarvam';
 import { Colors } from '../theme';
 import { SheetModal, formStyles } from './ui';
 
@@ -51,6 +53,28 @@ export function QuickAddModal({
   const [isNecessary, setIsNecessary] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [aiInput, setAiInput] = useState('');
+  const [aiParsing, setAiParsing] = useState(false);
+
+  async function handleAiParse() {
+    if (!aiInput.trim()) return;
+    setError('');
+    setAiParsing(true);
+    try {
+      const draft = await parseNaturalExpense(aiInput);
+      setType(draft.type);
+      setAmount(String(draft.amount));
+      setMerchant(draft.merchant);
+      setCategory(draft.category);
+      setIsNecessary(draft.isNecessary);
+      setNote(draft.note ?? aiInput.trim());
+      setAiInput('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sarvam parse failed.');
+    } finally {
+      setAiParsing(false);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -163,6 +187,36 @@ export function QuickAddModal({
       </View>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+      {!editingTx && (
+        <View style={styles.aiBox}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 }}>
+            <Ionicons name="sparkles" size={13} color={Colors.terracotta} />
+            <Text style={{ fontSize: 11, fontWeight: '800', color: Colors.terracottaDark }}>
+              Smart Fill with Sarvam 105B (English / Hinglish)
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <TextInput
+              style={[formStyles.input, { flex: 1, paddingVertical: 8, fontSize: 12.5 }]}
+              placeholder='e.g. "Zomato pe 350 kharch kiye"'
+              value={aiInput}
+              onChangeText={setAiInput}
+            />
+            <TouchableOpacity
+              onPress={handleAiParse}
+              disabled={aiParsing || !aiInput.trim()}
+              style={[styles.aiBtn, (aiParsing || !aiInput.trim()) && { opacity: 0.5 }]}
+            >
+              {aiParsing ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>Fill</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       <View>
         <Text style={formStyles.label}>Amount (₹)</Text>
@@ -406,5 +460,19 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.roseSoft,
     padding: 10,
     borderRadius: 12,
+  },
+  aiBox: {
+    backgroundColor: Colors.terracottaSoft,
+    borderWidth: 1,
+    borderColor: Colors.terracottaBorder,
+    borderRadius: 14,
+    padding: 10,
+  },
+  aiBtn: {
+    backgroundColor: Colors.terracotta,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
