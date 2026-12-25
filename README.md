@@ -41,16 +41,31 @@ SpendShield/
 
 ---
 
-## Sarvam AI Integration Plan (Hackathon)
+## Hackathon Submission Details
 
-| Sarvam Product | Role in SpendShield |
-| --- | --- |
-| **Sarvam 105B** | Smart expense parser & personalized **Gullak Coach** insights |
-| **Saaras (STT)** | Voice expense logging in Indian languages & Hinglish |
-| **Mayura / Sarvam Translate** | Multi-language support across Indian languages |
-| **Bulbul (TTS)** | Spoken AutoPay alerts, leak warnings & savings milestones |
-| **Sarvam Prism** | `Essential` vs. `Discretionary` probability classification |
-| **Document AI** | Receipt / bill & bank statement extraction |
+- **Event:** Sarvam AI Year-End Hackathon (Dec 25–30)
+- **Track:** Resolution 03 — **Save More Money**
+- **GitHub Repo (Public):** https://github.com/Mscharan33/SpendShield
+- **Registered Email / Name / Team / Discord:** *(Fill on the leaderboard update form using your Luma registration details)*
+- **Live Link:** *(To be added after deployment)*
+- **Demo Video:** *(To be added before final submission)*
+
+### Sarvam AI Products
+
+| Sarvam Product | Role in SpendShield | Status |
+| --- | --- | --- |
+| **Sarvam 105B** | Smart expense parser & personalized **Gullak Coach** insights | Planned (Sprint 1) |
+| **Mayura / Sarvam Translate** | Multi-language support across 10 Indian languages | Planned (Sprint 1) |
+| **Saaras (STT)** | Voice expense logging in Indian languages & Hinglish | Planned (Sprint 2) |
+| **Bulbul (TTS)** | Spoken AutoPay alerts, leak warnings & savings milestones | Planned (Sprint 2) |
+| **Sarvam Prism** | `Essential` vs. `Discretionary` probability classification | Planned (Sprint 2) |
+| **Document AI** | Receipt / bill & bank statement extraction | Planned (Sprint 3) |
+
+### Daily Progress Log
+
+- **Dec 25 (Day 1):** Converted full SpendShield web UI to a **React Native (Expo SDK 52 + TypeScript)** app base in `mobile/` (all 5 screens, modals, CSV import, onboarding, AsyncStorage, SVG charts); typecheck passing with 0 errors. Next: wire **Sarvam 105B** & **Mayura / Sarvam Translate**.
+- **Dec 26–27 (Days 2–3):** Planned — **Saaras (STT)**, **Bulbul (TTS)**, **Sarvam Prism**
+- **Dec 28–30 (Days 4–5):** Planned — **Document AI**, Live Web Deploy, Demo Video & Final Submission
 
 ---
 
