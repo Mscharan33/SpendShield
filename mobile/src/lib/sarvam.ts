@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/seed';
 import { AppState, TransactionType } from '../types';
 import {
@@ -14,14 +15,17 @@ const REQUEST_TIMEOUT_MS = 30000;
 
 /** POST with a timeout, so a stalled connection cannot leave a spinner running forever. */
 async function postSarvam<T>(path: string, prefix: string, body: object): Promise<T> {
-  const headers = getHeaders();
+  const headers: Record<string, string> = getHeaders();
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  // For file uploads, fetch has to set the multipart boundary itself.
+  if (isForm) delete headers['Content-Type'];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`${SARVAM_BASE_URL}${path}`, {
       method: 'POST',
       headers,
-      body: JSON.stringify(body),
+      body: isForm ? (body as FormData) : JSON.stringify(body),
       signal: controller.signal,
     });
     if (!res.ok) {
@@ -300,4 +304,44 @@ export async function parseNaturalExpense(rawText: string): Promise<ParsedExpens
     isNecessary: Boolean(parsed.isNecessary),
     note: parsed.note ? String(parsed.note).trim() : rawText.trim(),
   };
+}
+
+/**
+ * Saaras speech-to-text (POST /speech-to-text). The language is detected automatically and
+ * the transcript comes back in Roman script, e.g. "Zomato pe 350 kharch kiye".
+ */
+export async function transcribeAudio(uri: string): Promise<string> {
+  const form = new FormData();
+  if (Platform.OS === 'web') {
+    const recorded = await (await fetch(uri)).blob();
+    form.append('file', new Blob([recorded], { type: 'audio/webm' }), 'speech.webm');
+  } else {
+    // React Native uploads a local file from this shape.
+    form.append('file', { uri, name: 'speech.m4a', type: 'audio/x-m4a' } as unknown as Blob);
+  }
+  form.append('model', 'saaras:v4');
+  form.append('mode', 'translit');
+  form.append('language_code', 'unknown');
+
+  const data = await postSarvam<{ transcript?: string }>('/speech-to-text', 'Saaras', form);
+  const transcript = data.transcript?.trim();
+  if (!transcript) throw new Error('Could not hear anything. Please try again.');
+  return transcript;
+}
+
+/** Bulbul text-to-speech (POST /text-to-speech). Returns base64 MP3 audio. */
+export async function synthesizeSpeech(text: string, languageCode: string): Promise<string> {
+  // Markdown symbols would otherwise be read out loud.
+  const spoken = text.replace(/[*#_`]/g, '').replace(/^\s*-\s+/gm, '').trim().slice(0, 2500);
+  const data = await postSarvam<{ audios?: string[] }>('/text-to-speech', 'Bulbul', {
+    text: spoken,
+    language_code: languageCode,
+    model: 'bulbul:v3',
+    speaker: 'shubh',
+    output_audio_codec: 'mp3',
+    enable_preprocessing: true,
+  });
+  const audio = data.audios?.[0];
+  if (!audio) throw new Error('Bulbul returned no audio.');
+  return audio;
 }

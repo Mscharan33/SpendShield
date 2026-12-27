@@ -32,7 +32,11 @@
       "web"
     ],
     "plugins": [
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-av",
+        { "microphonePermission": "SpendShield uses the microphone to add entries by voice." }
+      ]
     ]
   }
 }

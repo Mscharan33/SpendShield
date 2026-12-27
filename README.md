@@ -136,6 +136,8 @@ The **mobile app's AI features send some of that data to [Sarvam AI](https://www
 | --- | --- |
 | **Gullak Coach** | Your question, plus a summary of your ledger: your name and profile type, monthly budget, this month's income and spending totals, merchant names for frequent small purchases, savings goal names and targets, and subscription and lend/loan totals |
 | **Smart Fill** | The text you type into it |
+| **Voice entry** (Saaras) | Your recording of up to 30 seconds |
+| **Listen** (Bulbul) | The coach's reply that you ask to hear |
 | **Translation** | The coach's reply that you ask to translate |
 
 Nothing is sent to Sarvam unless you use one of these features. The web app has no AI features.

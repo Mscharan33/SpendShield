@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -15,8 +15,10 @@ import {
   INDIAN_LANGUAGES,
   askGullakCoach,
   isSarvamConfigured,
+  synthesizeSpeech,
   translateText,
 } from '../lib/sarvam';
+import { playBase64Mp3 } from '../lib/audio';
 import { Colors } from '../theme';
 import { SheetModal, formStyles } from './ui';
 
@@ -51,7 +53,45 @@ export function SarvamCoachModal({
   const [translating, setTranslating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [speech, setSpeech] = useState<'idle' | 'loading' | 'playing'>('idle');
+  const soundRef = useRef<Awaited<ReturnType<typeof playBase64Mp3>> | null>(null);
+  // Bumped on every stop, so audio that arrives late is never played.
+  const speechRequest = useRef(0);
   const configured = isSarvamConfigured();
+
+  function stopSpeech() {
+    speechRequest.current += 1;
+    soundRef.current?.unloadAsync().catch(() => {});
+    soundRef.current = null;
+    setSpeech('idle');
+  }
+
+  // Stop talking when the sheet closes or the text on screen changes.
+  useEffect(() => stopSpeech, [open, answer, translatedAnswer]);
+
+  async function handleListen() {
+    if (speech !== 'idle') return stopSpeech();
+    const text = translatedAnswer ?? answer;
+    if (!text) return;
+    const requestId = ++speechRequest.current;
+    setError(null);
+    setSpeech('loading');
+    try {
+      const audio = await synthesizeSpeech(text, translatedAnswer ? languageCode : answerLangCode);
+      if (requestId !== speechRequest.current) return;
+      const sound = await playBase64Mp3(audio, stopSpeech);
+      if (requestId !== speechRequest.current) {
+        sound.unloadAsync().catch(() => {});
+        return;
+      }
+      soundRef.current = sound;
+      setSpeech('playing');
+    } catch (e) {
+      if (requestId !== speechRequest.current) return;
+      setSpeech('idle');
+      setError(e instanceof Error ? e.message : 'Could not play the reply.');
+    }
+  }
   const activeLang = INDIAN_LANGUAGES.find((l) => l.code === languageCode) ?? INDIAN_LANGUAGES[0];
 
   async function handleAsk(promptText?: string) {
@@ -113,7 +153,7 @@ export function SarvamCoachModal({
       open={open}
       onClose={onClose}
       title="Gullak AI Coach"
-      subtitle="Powered by Sarvam 105B & Mayura Translate"
+      subtitle="Sarvam 105B, Mayura Translate and Bulbul voice"
     >
       {!configured && (
         <View style={styles.setupBanner}>
@@ -213,6 +253,25 @@ export function SarvamCoachModal({
                   : `Sarvam 105B Coach · ${activeLang.nativeLabel}`}
               </Text>
             </View>
+            {!loading && !translating && (answer || translatedAnswer) && (
+              <TouchableOpacity
+                onPress={handleListen}
+                style={styles.copyBtn}
+                accessibilityRole="button"
+                accessibilityLabel={speech === 'idle' ? 'Listen to reply' : 'Stop audio'}
+              >
+                {speech === 'loading' ? (
+                  <ActivityIndicator size="small" color={Colors.terracottaDark} />
+                ) : (
+                  <Ionicons
+                    name={speech === 'playing' ? 'stop' : 'volume-high-outline'}
+                    size={13}
+                    color={Colors.terracottaDark}
+                  />
+                )}
+                <Text style={styles.copyText}>{speech === 'playing' ? 'Stop' : 'Listen'}</Text>
+              </TouchableOpacity>
+            )}
             {!loading && !translating && (answer || translatedAnswer) && (
               <TouchableOpacity onPress={handleCopy} style={styles.copyBtn}>
                 <Ionicons

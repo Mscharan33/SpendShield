@@ -14,7 +14,8 @@ import { Account, Transaction, TransactionType } from '../types';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/seed';
 import { guessCategory } from '../lib/finance';
 import { generateId, todayISO } from '../lib/format';
-import { isSarvamConfigured, parseNaturalExpense } from '../lib/sarvam';
+import { isSarvamConfigured, parseNaturalExpense, transcribeAudio } from '../lib/sarvam';
+import { MAX_RECORDING_MS, startRecording, stopRecording } from '../lib/audio';
 import { Colors } from '../theme';
 import { FormError, SheetModal, formStyles } from './ui';
 import { confirmDestructive } from '../lib/confirm';
@@ -59,6 +60,9 @@ export function QuickAddModal({
   const [aiInput, setAiInput] = useState('');
   const [aiParsing, setAiParsing] = useState(false);
   const [aiSuccess, setAiSuccess] = useState('');
+  const [voice, setVoice] = useState<'idle' | 'starting' | 'recording' | 'transcribing'>('idle');
+  const recordingRef = useRef<Awaited<ReturnType<typeof startRecording>> | null>(null);
+  const recordingTimer = useRef<ReturnType<typeof setTimeout>>();
   const sarvamReady = isSarvamConfigured();
   // Bumped whenever the sheet reopens, so a slow AI reply cannot fill a different entry.
   const parseRequest = useRef(0);
@@ -89,8 +93,61 @@ export function QuickAddModal({
     }
   }
 
+  /** Turns the microphone off and throws the audio away. */
+  function discardRecording() {
+    clearTimeout(recordingTimer.current);
+    const recording = recordingRef.current;
+    recordingRef.current = null;
+    if (recording) stopRecording(recording).catch(() => {});
+  }
+
+  async function finishRecording() {
+    clearTimeout(recordingTimer.current);
+    const recording = recordingRef.current;
+    if (!recording) return;
+    recordingRef.current = null;
+    const requestId = parseRequest.current;
+    setVoice('transcribing');
+    try {
+      const transcript = await transcribeAudio(await stopRecording(recording));
+      if (requestId !== parseRequest.current) return;
+      setVoice('idle');
+      setAiInput(transcript);
+      await handleAiParse(transcript);
+    } catch (e) {
+      if (requestId !== parseRequest.current) return;
+      setVoice('idle');
+      setError(e instanceof Error ? e.message : 'Voice entry failed.');
+    }
+  }
+
+  async function handleMic() {
+    if (voice === 'recording') return finishRecording();
+    if (voice !== 'idle' || aiParsing) return;
+    const requestId = parseRequest.current;
+    setError('');
+    setAiSuccess('');
+    setVoice('starting');
+    try {
+      const recording = await startRecording();
+      recordingRef.current = recording;
+      // The sheet may have closed while the permission prompt was up.
+      if (requestId !== parseRequest.current) return discardRecording();
+      setVoice('recording');
+      recordingTimer.current = setTimeout(finishRecording, MAX_RECORDING_MS);
+    } catch (e) {
+      if (requestId !== parseRequest.current) return;
+      setVoice('idle');
+      setError(e instanceof Error ? e.message : 'Could not start the microphone.');
+    }
+  }
+
+  useEffect(() => () => discardRecording(), []);
+
   useEffect(() => {
     parseRequest.current += 1;
+    discardRecording();
+    setVoice('idle');
     if (!open) return;
     setError('');
     setAiInput('');
@@ -234,6 +291,25 @@ export function QuickAddModal({
               returnKeyType="done"
               onSubmitEditing={() => handleAiParse()}
             />
+            {sarvamReady && (
+              <TouchableOpacity
+                onPress={handleMic}
+                disabled={voice === 'starting' || voice === 'transcribing' || aiParsing}
+                style={[styles.micBtn, voice === 'recording' && styles.micBtnActive]}
+                accessibilityRole="button"
+                accessibilityLabel={voice === 'recording' ? 'Stop recording' : 'Speak an entry'}
+              >
+                {voice === 'transcribing' ? (
+                  <ActivityIndicator size="small" color={Colors.terracotta} />
+                ) : (
+                  <Ionicons
+                    name={voice === 'recording' ? 'stop' : 'mic-outline'}
+                    size={18}
+                    color={voice === 'recording' ? '#FFFFFF' : Colors.terracotta}
+                  />
+                )}
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               onPress={() => handleAiParse()}
               disabled={aiParsing || !aiInput.trim()}
@@ -246,6 +322,15 @@ export function QuickAddModal({
               )}
             </TouchableOpacity>
           </View>
+          {sarvamReady && (
+            <Text style={styles.voiceHint} accessibilityLiveRegion="polite">
+              {voice === 'recording'
+                ? 'Listening… tap stop when you are done'
+                : voice === 'transcribing'
+                ? 'Writing it down with Saaras…'
+                : 'Or tap the mic and say it. Your recording goes to Sarvam AI.'}
+            </Text>
+          )}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 7 }}>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {AI_EXAMPLES.map((ex) => (
@@ -449,6 +534,9 @@ export function QuickAddModal({
 }
 
 const styles = StyleSheet.create({
+  micBtn: { width: 40, borderRadius: 10, borderWidth: 1, borderColor: Colors.terracotta, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  micBtnActive: { backgroundColor: Colors.rose, borderColor: Colors.rose },
+  voiceHint: { fontSize: 11, color: Colors.muted, marginTop: 6 },
   segment: {
     flexDirection: 'row',
     backgroundColor: '#EEEEEB',
