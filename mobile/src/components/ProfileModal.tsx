@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { UserPersona, UserProfile } from '../types';
 import { Colors } from '../theme';
 import { SheetModal, formStyles } from './ui';
+import { confirmDestructive } from '../lib/confirm';
+import { parseAmount } from '../lib/validate';
 
 interface ProfileModalProps {
   open: boolean;
@@ -47,9 +49,9 @@ export function ProfileModal({
   function handleSave() {
     onUpdateProfile({
       ...profile,
-      name: name.trim() || 'Sai',
+      name: name.trim() || profile.name,
       persona,
-      monthlyBudget: Math.max(1000, Number(monthlyBudget) || 30000),
+      monthlyBudget: parseAmount(monthlyBudget) ?? profile.monthlyBudget,
     });
     onClose();
   }
@@ -120,10 +122,17 @@ export function ProfileModal({
       </TouchableOpacity>
 
       <TouchableOpacity
-        onPress={() => {
-          onResetDemoData();
-          onClose();
-        }}
+        onPress={() =>
+          confirmDestructive(
+            'Restore sample data?',
+            'Everything you have entered will be replaced by sample data. This cannot be undone.',
+            'Replace',
+            () => {
+              onResetDemoData();
+              onClose();
+            }
+          )
+        }
         style={formStyles.secondaryBtn}
       >
         <Ionicons name="refresh-outline" size={16} color={Colors.emerald} />
@@ -131,10 +140,17 @@ export function ProfileModal({
       </TouchableOpacity>
 
       <TouchableOpacity
-        onPress={() => {
-          onLoadEmptyState();
-          onClose();
-        }}
+        onPress={() =>
+          confirmDestructive(
+            'Clear all data?',
+            'All accounts, transactions, goals, subscriptions and loans will be erased. This cannot be undone.',
+            'Erase',
+            () => {
+              onLoadEmptyState();
+              onClose();
+            }
+          )
+        }
         style={[formStyles.secondaryBtn, { borderColor: '#FECDD3', backgroundColor: Colors.roseSoft }]}
       >
         <Ionicons name="trash-outline" size={16} color={Colors.roseDark} />

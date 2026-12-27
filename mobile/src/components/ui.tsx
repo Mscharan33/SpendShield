@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -11,10 +11,50 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { Colors, DONUT_COLORS } from '../theme';
 import { formatCompactINR } from '../lib/format';
+
+/** Current toast text. Sheets render it too, because a native Modal covers the root toast. */
+export const ToastContext = createContext<string | null>(null);
+
+export function FormError({ message }: { message: string }) {
+  if (!message) return null;
+  return (
+    <Text accessibilityRole="alert" style={styles.formError}>
+      {message}
+    </Text>
+  );
+}
+
+export function EmptyState({
+  icon,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  title: string;
+  body: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}>
+        <Ionicons name={icon} size={24} color={Colors.terracottaDark} />
+      </View>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyBody}>{body}</Text>
+      {actionLabel && onAction ? (
+        <InlineChip tone="solid" icon="add" label={actionLabel} onPress={onAction} />
+      ) : null}
+    </View>
+  );
+}
 
 export function PillProgressBar({
   percent,
@@ -92,6 +132,9 @@ export function SheetModal({
   subtitle?: string;
   children: React.ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
+  const toast = useContext(ToastContext);
+
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
@@ -108,19 +151,31 @@ export function SheetModal({
               </Text>
               {subtitle ? <Text style={styles.sheetSubtitle}>{subtitle}</Text> : null}
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.closeBtn}
+              activeOpacity={0.7}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
               <Ionicons name="close" size={18} color={Colors.inkSlate} />
             </TouchableOpacity>
           </View>
           <ScrollView
-            style={{ maxHeight: '78%' }}
-            contentContainerStyle={styles.sheetBody}
+            style={{ flexShrink: 1 }}
+            contentContainerStyle={[styles.sheetBody, { paddingBottom: 32 + insets.bottom }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {children}
           </ScrollView>
         </View>
+        {toast ? (
+          <View pointerEvents="none" style={[styles.sheetToast, { top: insets.top + 12 }]}>
+            <Text style={styles.sheetToastText}>{toast}</Text>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -395,6 +450,45 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: 12,
   },
+  formError: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.roseDark,
+    backgroundColor: Colors.roseSoft,
+    borderWidth: 1,
+    borderColor: Colors.roseBorder,
+    padding: 10,
+    borderRadius: 12,
+  },
+  empty: {
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#D8CEC2',
+    padding: 24,
+  },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: Colors.terracottaTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTitle: { fontSize: 14.5, fontWeight: '800', color: Colors.ink, textAlign: 'center' },
+  emptyBody: { fontSize: 12.5, lineHeight: 18, color: Colors.muted, textAlign: 'center' },
+  sheetToast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    backgroundColor: '#292522',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  sheetToastText: { color: Colors.cream, fontSize: 12.5, fontWeight: '700' },
   donutCenter: {
     alignItems: 'center',
     justifyContent: 'center',

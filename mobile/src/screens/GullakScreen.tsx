@@ -29,7 +29,17 @@ import {
 } from '../lib/format';
 import { Colors, Shadows } from '../theme';
 import { GoldCoinIcon } from '../components/BrandIcons';
-import { AreaSparkline, InlineChip, PillProgressBar, SheetModal, formStyles } from '../components/ui';
+import {
+  AreaSparkline,
+  EmptyState,
+  FormError,
+  InlineChip,
+  PillProgressBar,
+  SheetModal,
+  formStyles,
+} from '../components/ui';
+import { confirmDestructive } from '../lib/confirm';
+import { isValidISODate, parseAmount } from '../lib/validate';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -38,7 +48,7 @@ interface GullakScreenProps {
   onAddGoal: (goal: SavingsGoal) => void;
   onUpdateGoal: (goal: SavingsGoal) => void;
   onDeleteGoal: (goalId: string) => void;
-  onAddContribution: (goalId: string, contribution: GoalContribution) => void;
+  onAddContribution: (goalId: string, contribution: GoalContribution) => boolean;
   onToast: (message: string) => void;
 }
 
@@ -80,6 +90,7 @@ export function GullakScreen({
   const [depAmount, setDepAmount] = useState('500');
   const [depDate, setDepDate] = useState(todayISO());
   const [depNote, setDepNote] = useState('');
+  const [formError, setFormError] = useState('');
 
   const today = todayISO();
   const summary = useMemo(() => computeGullakSummary(state.goals, currentMonthKey()), [state.goals]);
@@ -109,6 +120,7 @@ export function GullakScreen({
   );
 
   function openNewGoal() {
+    setFormError('');
     setEditingGoal(null);
     setGName('');
     setGCat('Travel');
@@ -120,6 +132,7 @@ export function GullakScreen({
   }
 
   function openEditGoal(goal: SavingsGoal) {
+    setFormError('');
     setEditingGoal(goal);
     setGName(goal.name);
     setGCat(goal.category);
@@ -131,17 +144,29 @@ export function GullakScreen({
   }
 
   function handleSaveGoal() {
-    const target = Number(gTarget);
-    const monthly = Number(gMonthly) || 0;
-    if (!gName.trim() || !Number.isFinite(target) || target <= 0) return;
+    const target = parseAmount(gTarget);
+    const monthly = parseAmount(gMonthly) ?? 0;
+    const deadline = gDeadline.trim();
+    if (!gName.trim()) return setFormError('Give the goal a name.');
+    if (target === null) return setFormError('Enter a target of at least ₹1.');
+    if (!isValidISODate(deadline)) return setFormError('Enter the deadline as YYYY-MM-DD.');
     if (editingGoal) {
       onUpdateGoal({
         ...editingGoal,
         name: gName.trim(),
         category: gCat,
-        targetAmount: Math.round(target),
-        monthlyTarget: Math.round(monthly),
-        deadline: gDeadline,
+        targetAmount: target,
+        monthlyTarget: monthly,
+        deadline,
+        // Only a changed target can reopen or complete a goal; renaming it must not.
+        status:
+          target === editingGoal.targetAmount
+            ? editingGoal.status
+            : computeGoalSaved(editingGoal) >= target
+              ? 'completed'
+              : editingGoal.status === 'completed'
+                ? 'active'
+                : editingGoal.status,
         notes: gNotes.trim() || undefined,
       });
       onToast(`Updated "${gName.trim()}"`);
@@ -150,9 +175,9 @@ export function GullakScreen({
         id: generateId('goal'),
         name: gName.trim(),
         category: gCat,
-        targetAmount: Math.round(target),
-        monthlyTarget: Math.round(monthly),
-        deadline: gDeadline,
+        targetAmount: target,
+        monthlyTarget: monthly,
+        deadline,
         status: 'active',
         createdAt: today,
         notes: gNotes.trim() || undefined,
@@ -165,11 +190,11 @@ export function GullakScreen({
 
   function handleDeposit() {
     if (!depositGoal) return;
-    const amt = Number(depAmount);
-    if (!Number.isFinite(amt) || amt <= 0) return;
-    onAddContribution(depositGoal.id, {
+    const amt = parseAmount(depAmount);
+    if (amt === null) return setFormError('Enter an amount of at least ₹1.');
+    const completed = onAddContribution(depositGoal.id, {
       id: generateId('gc'),
-      amount: Math.round(amt),
+      amount: amt,
       date: depDate,
       note: depNote.trim() || 'Manual Gullak drop',
     });
@@ -179,7 +204,7 @@ export function GullakScreen({
     setDepAmount('500');
     coinAnim.setValue(0);
     Animated.timing(coinAnim, { toValue: 1, duration: 700, useNativeDriver: true }).start();
-    onToast(`Dropped ${formatINR(amt)} into ${name}`);
+    onToast(completed ? `${name} goal reached! 🎉` : `Dropped ${formatINR(amt)} into ${name}`);
   }
 
   const chartWidth = Math.min(360, Dimensions.get('window').width - 68);
@@ -269,6 +294,19 @@ export function GullakScreen({
         </ScrollView>
 
         {/* Goal Cards */}
+        {visibleGoals.length === 0 && (
+          <EmptyState
+            icon="disc-outline"
+            title={filter === 'all' ? 'No Gullak yet' : `No ${filter} goals`}
+            body={
+              filter === 'all'
+                ? 'Create a goal and drop money into it whenever you skip a small spend.'
+                : 'Goals with this status will show up here.'
+            }
+            actionLabel="New goal"
+            onAction={openNewGoal}
+          />
+        )}
         {visibleGoals.map((goal) => {
           const saved = computeGoalSaved(goal);
           const pct = percent(saved, goal.targetAmount);
@@ -340,6 +378,7 @@ export function GullakScreen({
                     label="Add money"
                     style={{ flex: 1 }}
                     onPress={() => {
+                      setFormError('');
                       setDepositGoal(goal);
                       setDepAmount(String(Math.min(Math.max(500, Math.round(rem / 4)), 2000)));
                       setDepDate(today);
@@ -348,7 +387,13 @@ export function GullakScreen({
                   />
                 )}
                 <InlineChip tone="neutral" label={`History (${goal.contributions.length})`} onPress={() => setHistoryGoal(goal)} />
-                <TouchableOpacity onPress={() => openEditGoal(goal)} style={styles.iconCircle}>
+                <TouchableOpacity
+                  onPress={() => openEditGoal(goal)}
+                  style={styles.iconCircle}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${goal.name}`}
+                >
                   <Ionicons name="pencil-outline" size={14} color="#5A524B" />
                 </TouchableOpacity>
                 {goal.status !== 'completed' && (
@@ -359,6 +404,9 @@ export function GullakScreen({
                       onToast(next === 'paused' ? `Paused "${goal.name}"` : `Resumed "${goal.name}"`);
                     }}
                     style={styles.iconCircle}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={goal.status === 'paused' ? 'Resume goal' : 'Pause goal'}
                   >
                     <Ionicons
                       name={goal.status === 'paused' ? 'play-outline' : 'pause-outline'}
@@ -403,15 +451,25 @@ export function GullakScreen({
           <Text style={formStyles.label}>Deadline (YYYY-MM-DD)</Text>
           <TextInput style={formStyles.input} value={gDeadline} onChangeText={setGDeadline} />
         </View>
+        <FormError message={formError} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {editingGoal && (
             <TouchableOpacity
-              onPress={() => {
-                onDeleteGoal(editingGoal.id);
-                setGoalSheetOpen(false);
-                onToast(`Deleted "${editingGoal.name}"`);
-              }}
+              onPress={() =>
+                confirmDestructive(
+                  'Delete goal?',
+                  `"${editingGoal.name}" and its contribution history will be removed.`,
+                  'Delete',
+                  () => {
+                    onDeleteGoal(editingGoal.id);
+                    setGoalSheetOpen(false);
+                    onToast(`Deleted "${editingGoal.name}"`);
+                  }
+                )
+              }
               style={styles.deleteBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Delete goal"
             >
               <Ionicons name="trash-outline" size={18} color={Colors.roseDark} />
             </TouchableOpacity>
@@ -443,6 +501,7 @@ export function GullakScreen({
           <Text style={formStyles.label}>Note (optional)</Text>
           <TextInput style={formStyles.input} placeholder="e.g., Skipped Zomato tonight" value={depNote} onChangeText={setDepNote} />
         </View>
+        <FormError message={formError} />
         <TouchableOpacity onPress={handleDeposit} style={formStyles.primaryBtn}>
           <Text style={formStyles.primaryBtnText}>Drop coin into Gullak</Text>
         </TouchableOpacity>

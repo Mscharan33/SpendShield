@@ -122,4 +122,14 @@ Get your key from [Sarvam Indus](https://indus.sarvam.ai/key-management).
 
 ## Privacy Note
 
-All financial data in this version is stored **locally on-device** using `AsyncStorage` / `localStorage`. No bank credentials or real account logins are required.
+Your ledger is stored **locally on your device** (`AsyncStorage` on mobile, `localStorage` on web). No bank credentials or account logins are required.
+
+The **mobile app's AI features send some of that data to [Sarvam AI](https://www.sarvam.ai/)** when you use them:
+
+| Feature | What is sent |
+| --- | --- |
+| **Gullak Coach** | Your question, plus a summary of your ledger: your name and profile type, monthly budget, this month's income and spending totals, merchant names for frequent small purchases, savings goal names and targets, and subscription and lend/loan totals |
+| **Smart Fill** | The text you type into it |
+| **Translation** | The coach's reply that you ask to translate |
+
+Nothing is sent to Sarvam unless you use one of these features. The web app has no AI features.

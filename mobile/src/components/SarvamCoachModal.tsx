@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { AppState } from '../types';
 import {
   INDIAN_LANGUAGES,
@@ -43,22 +44,27 @@ export function SarvamCoachModal({
 }: SarvamCoachModalProps) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
+  const [answerLangCode, setAnswerLangCode] = useState<string>('en-IN');
   const [translatedAnswer, setTranslatedAnswer] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const configured = isSarvamConfigured();
+  const activeLang = INDIAN_LANGUAGES.find((l) => l.code === languageCode) ?? INDIAN_LANGUAGES[0];
 
   async function handleAsk(promptText?: string) {
     const q = (promptText ?? question).trim();
-    if (!q) return;
+    if (!q || loading || translating) return;
     setError(null);
     setTranslatedAnswer(null);
+    setCopied(false);
     setLoading(true);
     try {
       const reply = await askGullakCoach(q, state, languageCode);
       setAnswer(reply);
+      setAnswerLangCode(languageCode);
       if (!promptText) setQuestion('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to reach Sarvam 105B.');
@@ -70,20 +76,36 @@ export function SarvamCoachModal({
   async function handleTranslateReply(targetCode: string) {
     onChangeLanguage(targetCode);
     if (!answer) return;
-    if (targetCode === 'en-IN') {
+    setCopied(false);
+    if (targetCode === answerLangCode) {
       setTranslatedAnswer(null);
       return;
     }
     setError(null);
+    setTranslatedAnswer(null);
     setTranslating(true);
     try {
-      const out = await translateText(answer, targetCode, 'auto');
+      const out = await translateText(answer, targetCode, answerLangCode);
       setTranslatedAnswer(out);
     } catch (e) {
+      onChangeLanguage(answerLangCode);
       setError(e instanceof Error ? e.message : 'Translation failed.');
     } finally {
       setTranslating(false);
     }
+  }
+
+  async function handleCopy() {
+    const text = translatedAnswer ?? answer;
+    if (!text) return;
+    try {
+      await Clipboard.setStringAsync(text);
+    } catch {
+      setError('Could not copy to the clipboard.');
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   }
 
   return (
@@ -114,8 +136,13 @@ export function SarvamCoachModal({
               return (
                 <TouchableOpacity
                   key={lang.code}
+                  disabled={loading || translating}
                   onPress={() => handleTranslateReply(lang.code)}
-                  style={[styles.langPill, active && styles.langPillActive]}
+                  style={[
+                    styles.langPill,
+                    active && styles.langPillActive,
+                    (loading || translating) && { opacity: 0.6 },
+                  ]}
                 >
                   <Text style={[styles.langText, active && { color: '#FFFFFF' }]}>
                     {lang.nativeLabel}
@@ -154,6 +181,8 @@ export function SarvamCoachModal({
           onPress={() => handleAsk()}
           disabled={loading || !question.trim()}
           style={[styles.sendBtn, (loading || !question.trim()) && { opacity: 0.5 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Send question"
         >
           {loading ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
@@ -172,14 +201,28 @@ export function SarvamCoachModal({
       {(answer || loading || translating) && (
         <View style={styles.replyCard}>
           <View style={styles.replyHeader}>
-            <Ionicons name="sparkles" size={14} color={Colors.terracotta} />
-            <Text style={styles.replyTag}>
-              {translating
-                ? 'Translating with Mayura…'
-                : loading
-                ? 'Thinking with Sarvam 105B…'
-                : 'Sarvam 105B Coach'}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+              <Ionicons name="sparkles" size={14} color={Colors.terracotta} />
+              <Text style={styles.replyTag}>
+                {translating
+                  ? `Translating to ${activeLang.label} with Mayura…`
+                  : loading
+                  ? 'Thinking with Sarvam 105B…'
+                  : translatedAnswer
+                  ? `Mayura · ${activeLang.nativeLabel}`
+                  : `Sarvam 105B Coach · ${activeLang.nativeLabel}`}
+              </Text>
+            </View>
+            {!loading && !translating && (answer || translatedAnswer) && (
+              <TouchableOpacity onPress={handleCopy} style={styles.copyBtn}>
+                <Ionicons
+                  name={copied ? 'checkmark-outline' : 'copy-outline'}
+                  size={13}
+                  color={Colors.terracottaDark}
+                />
+                <Text style={styles.copyText}>{copied ? 'Copied' : 'Copy'}</Text>
+              </TouchableOpacity>
+            )}
           </View>
           {loading || translating ? (
             <ActivityIndicator
@@ -194,8 +237,8 @@ export function SarvamCoachModal({
       )}
 
       <Text style={styles.privacyNote}>
-        Only summarized totals from your on-device ledger are sent to Sarvam AI when you ask a
-        question.
+        Asking sends your question and a ledger summary to Sarvam AI: your name, profile type, totals,
+        budget, frequent merchants and goal names.
       </Text>
     </SheetModal>
   );
@@ -275,7 +318,22 @@ const styles = StyleSheet.create({
   replyHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 6,
+  },
+  copyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: Colors.terracottaSoft,
+  },
+  copyText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: Colors.terracottaDark,
   },
   replyTag: {
     fontSize: 10.5,
@@ -291,7 +349,7 @@ const styles = StyleSheet.create({
   },
   privacyNote: {
     fontSize: 10.5,
-    color: Colors.mutedLight,
+    color: Colors.muted,
     textAlign: 'center',
     marginTop: 4,
   },

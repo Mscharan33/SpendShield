@@ -109,6 +109,7 @@ export interface Subscription {
   amount: number;
   frequency: SubscriptionFrequency;
   nextPaymentDate: string; // YYYY-MM-DD
+  billingDay?: number; // day of month to return to after a shorter month
   paymentAccountId: string;
   isAutoPay: boolean;
   mandateType?: 'UPI AutoPay' | 'Card Mandate' | 'e-NACH' | 'Manual';

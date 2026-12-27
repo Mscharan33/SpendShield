@@ -20,7 +20,9 @@ import {
 } from '../lib/finance';
 import { addDaysISO, formatINR, formatLongDate, formatShortDate, generateId, todayISO } from '../lib/format';
 import { Colors, Shadows } from '../theme';
-import { InlineChip, SheetModal, formStyles } from '../components/ui';
+import { EmptyState, FormError, InlineChip, SheetModal, formStyles } from '../components/ui';
+import { confirmDestructive } from '../lib/confirm';
+import { isValidISODate, parseAmount } from '../lib/validate';
 
 interface LendScreenProps {
   state: AppState;
@@ -59,6 +61,13 @@ export function LendScreen({
 
   const [repAmount, setRepAmount] = useState('');
   const [repNote, setRepNote] = useState('');
+  const [formError, setFormError] = useState('');
+
+  function openNew() {
+    setFormError('');
+    setDueDate(addDaysISO(todayISO(), 30));
+    setNewSheetOpen(true);
+  }
 
   const summary = useMemo(() => computeLoanSummary(state.loans), [state.loans]);
   const activeLoanDetail = useMemo(
@@ -79,16 +88,18 @@ export function LendScreen({
   }, [state.loans, direction, search, statusFilter]);
 
   function handleAddLoan() {
-    const num = Number(amount);
-    if (!personName.trim() || !Number.isFinite(num) || num <= 0) return;
+    const num = parseAmount(amount);
+    if (!personName.trim()) return setFormError("Enter the person's name.");
+    if (num === null) return setFormError('Enter an amount of at least ₹1.');
+    if (!isValidISODate(dueDate.trim())) return setFormError('Enter the due date as YYYY-MM-DD.');
     onAddLoan({
       id: generateId('loan'),
       direction,
       personName: personName.trim(),
       relationship: 'Friend',
-      amount: Math.round(num),
+      amount: num,
       date: todayISO(),
-      expectedRepaymentDate: dueDate,
+      expectedRepaymentDate: dueDate.trim(),
       purpose: purpose.trim() || 'Personal expenses',
       paymentMethod: 'UPI',
       repayments: [],
@@ -103,9 +114,10 @@ export function LendScreen({
   function handleRepaySubmit() {
     if (!repayLoan) return;
     const out = computeLoanOutstanding(repayLoan);
-    const num = Number(repAmount);
-    if (!Number.isFinite(num) || num <= 0) return;
-    const clamped = Math.min(Math.round(num), out);
+    const num = parseAmount(repAmount);
+    if (num === null) return setFormError('Enter an amount of at least ₹1.');
+    if (num > out) return setFormError(`Only ${formatINR(out)} is outstanding.`);
+    const clamped = num;
     onAddRepayment(repayLoan.id, {
       id: generateId('rep'),
       amount: clamped,
@@ -124,8 +136,12 @@ export function LendScreen({
       loan.direction === 'lent'
         ? `Hi ${loan.personName}, gentle reminder regarding ${formatINR(out)} remaining from ${formatLongDate(loan.date)} (${loan.purpose}). Expected date: ${formatLongDate(loan.expectedRepaymentDate)}. Thanks!`
         : `Hi ${loan.personName}, noting down my pending repayment of ${formatINR(out)} (${loan.purpose}) due ${formatLongDate(loan.expectedRepaymentDate)}.`;
-    await Clipboard.setStringAsync(text);
-    onToast('Copied polite reminder message');
+    try {
+      await Clipboard.setStringAsync(text);
+      onToast('Copied polite reminder message');
+    } catch {
+      onToast('Could not copy the reminder');
+    }
   }
 
   return (
@@ -139,7 +155,7 @@ export function LendScreen({
             <Text style={styles.eyebrow}>PERSONAL MONEY LEDGER</Text>
             <Text style={styles.heroTitle}>Lend & Loan</Text>
           </View>
-          <TouchableOpacity onPress={() => setNewSheetOpen(true)} style={styles.addBtn}>
+          <TouchableOpacity onPress={openNew} style={styles.addBtn}>
             <Ionicons name="add" size={15} color="#FFFFFF" />
             <Text style={styles.addBtnText}>Record</Text>
           </TouchableOpacity>
@@ -196,6 +212,22 @@ export function LendScreen({
           </View>
         </ScrollView>
 
+        {filteredLoans.length === 0 && (
+          <EmptyState
+            icon="cash-outline"
+            title={search || statusFilter !== 'all' ? 'No matching records' : 'Nothing recorded yet'}
+            body={
+              search || statusFilter !== 'all'
+                ? 'Try another search or filter.'
+                : direction === 'lent'
+                  ? 'Note money you lend so it does not slip your mind.'
+                  : 'Note money you borrow so you can repay on time.'
+            }
+            actionLabel="Record"
+            onAction={openNew}
+          />
+        )}
+
         {filteredLoans.map((loan) => {
           const status = computeLoanStatus(loan);
           const meta = STATUS_META[status];
@@ -247,6 +279,8 @@ export function LendScreen({
                     label="Record repayment"
                     style={{ flex: 1 }}
                     onPress={() => {
+                      setFormError('');
+                      setRepNote('');
                       setRepayLoan(loan);
                       setRepAmount(String(out));
                     }}
@@ -254,8 +288,14 @@ export function LendScreen({
                 )}
                 <InlineChip tone="neutral" label={`Ledger (${loan.repayments.length})`} onPress={() => setDetailLoan(loan)} />
                 {out > 0 && (
-                  <TouchableOpacity onPress={() => copyReminder(loan)} style={styles.bellBtn}>
-                    <Ionicons name="notifications-outline" size={15} color="#9E4529" />
+                  <TouchableOpacity
+                    onPress={() => copyReminder(loan)}
+                    style={styles.bellBtn}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel="Copy reminder message"
+                  >
+                    <Ionicons name="copy-outline" size={15} color="#9E4529" />
                   </TouchableOpacity>
                 )}
               </View>
@@ -293,6 +333,7 @@ export function LendScreen({
           <Text style={formStyles.label}>Purpose</Text>
           <TextInput style={formStyles.input} placeholder="e.g., Trip split" value={purpose} onChangeText={setPurpose} />
         </View>
+        <FormError message={formError} />
         <TouchableOpacity onPress={handleAddLoan} style={formStyles.primaryBtn}>
           <Text style={formStyles.primaryBtnText}>Save ledger entry</Text>
         </TouchableOpacity>
@@ -313,6 +354,7 @@ export function LendScreen({
           <Text style={formStyles.label}>Note (optional)</Text>
           <TextInput style={formStyles.input} placeholder="Partial settlement" value={repNote} onChangeText={setRepNote} />
         </View>
+        <FormError message={formError} />
         <TouchableOpacity onPress={handleRepaySubmit} style={formStyles.primaryBtn}>
           <Text style={formStyles.primaryBtnText}>Save repayment</Text>
         </TouchableOpacity>
@@ -338,11 +380,18 @@ export function LendScreen({
               </View>
             ))}
             <TouchableOpacity
-              onPress={() => {
-                onDeleteLoan(activeLoanDetail.id);
-                setDetailLoan(null);
-                onToast(`Deleted ${activeLoanDetail.personName}`);
-              }}
+              onPress={() =>
+                confirmDestructive(
+                  'Delete record?',
+                  `The ${activeLoanDetail.personName} entry and its repayment history will be removed.`,
+                  'Delete',
+                  () => {
+                    onDeleteLoan(activeLoanDetail.id);
+                    setDetailLoan(null);
+                    onToast(`Deleted ${activeLoanDetail.personName}`);
+                  }
+                )
+              }
               style={[formStyles.secondaryBtn, { borderColor: '#E8C8C3', backgroundColor: '#FCECE9' }]}
             >
               <Ionicons name="trash-outline" size={16} color={Colors.roseDark} />

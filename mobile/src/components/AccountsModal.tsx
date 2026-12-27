@@ -2,10 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Account, AccountPurpose, AccountType, AppState, Transaction } from '../types';
-import { computeAccountBalance, parseBankStatementCSV, ParsedCSVRow } from '../lib/finance';
+import {
+  computeAccountBalance,
+  isHeaderLine,
+  parseBankStatementCSV,
+  ParsedCSVRow,
+} from '../lib/finance';
 import { formatINR, generateId } from '../lib/format';
 import { Colors } from '../theme';
-import { SheetModal, formStyles } from './ui';
+import { FormError, SheetModal, formStyles } from './ui';
+import { confirmDestructive } from '../lib/confirm';
 
 interface AccountsModalProps {
   open: boolean;
@@ -43,19 +49,50 @@ export function AccountsModal({
   const [openingBalance, setOpeningBalance] = useState('0');
   const [csvText, setCsvText] = useState('');
   const [importAccountId, setImportAccountId] = useState(state.accounts[0]?.id ?? '');
+  const [addError, setAddError] = useState('');
   const parsedRows = useMemo<ParsedCSVRow[]>(() => parseBankStatementCSV(csvText), [csvText]);
+  // The chosen account may have been deleted since it was picked.
+  const targetAccountId = state.accounts.some((a) => a.id === importAccountId)
+    ? importAccountId
+    : state.accounts[0]?.id;
+
+  // Skip rows already in this account, so pasting a statement twice cannot double count.
+  // Each existing entry cancels only one matching row: two identical purchases are both real.
+  const newRows = useMemo(() => {
+    const key = (t: { type: string; date: string; amount: number; merchant: string }) =>
+      `${t.type}|${t.date}|${t.amount}|${t.merchant.toLowerCase()}`;
+    const existing = new Map<string, number>();
+    for (const t of state.transactions) {
+      // Only earlier imports count: a hand-typed entry is not proof the row is a repeat.
+      if (t.accountId !== targetAccountId || !t.imported) continue;
+      existing.set(key(t), (existing.get(key(t)) ?? 0) + 1);
+    }
+    return parsedRows.filter((r) => {
+      const left = existing.get(key(r)) ?? 0;
+      if (left > 0) existing.set(key(r), left - 1);
+      return left === 0;
+    });
+  }, [parsedRows, state.transactions, targetAccountId]);
+  const duplicateCount = parsedRows.length - newRows.length;
+  const unreadCount = Math.max(
+    0,
+    csvText.split(/\r?\n/).filter((l) => l.trim() && !isHeaderLine(l)).length -
+      parsedRows.length
+  );
 
   function handleImportCommit() {
-    const targetAcc = importAccountId || state.accounts[0]?.id;
-    if (!targetAcc || parsedRows.length === 0) return;
-    const newTxs: Transaction[] = parsedRows.map((row) => ({
+    if (!targetAccountId || newRows.length === 0) return;
+    const newTxs: Transaction[] = newRows.map((row) => ({
       id: generateId('imp'),
       type: row.type,
       amount: row.amount,
       date: row.date,
       merchant: row.merchant,
       category: row.category,
-      accountId: targetAcc,
+      accountId: targetAccountId,
+      isNecessary: ['Groceries', 'Rent & Housing', 'Bills & Utilities', 'Health'].includes(
+        row.category
+      ),
       paymentMethod: 'NetBanking',
       imported: true,
     }));
@@ -66,7 +103,16 @@ export function AccountsModal({
   }
 
   function handleAdd() {
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setAddError('Give the account a name.');
+      return;
+    }
+    const balance = Number(openingBalance.replace(/[₹,\s]/g, '') || '0');
+    if (!Number.isFinite(balance)) {
+      setAddError('Opening balance must be a number.');
+      return;
+    }
+    setAddError('');
     onAddAccount({
       id: generateId('acc'),
       name: name.trim(),
@@ -74,7 +120,7 @@ export function AccountsModal({
       lastFour: lastFour.trim().slice(-4) || undefined,
       type,
       purpose,
-      openingBalance: Number(openingBalance) || 0,
+      openingBalance: balance,
       color: type === 'cash' ? '#D8A64E' : type === 'wallet' ? '#66845A' : '#C65D35',
     });
     onToast(`Added account "${name.trim()}"`);
@@ -144,9 +190,26 @@ export function AccountsModal({
                 <View style={{ alignItems: 'flex-end', gap: 4 }}>
                   <Text style={styles.accBal}>{formatINR(bal)}</Text>
                   <TouchableOpacity
+                    hitSlop={12}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${acc.name}`}
                     onPress={() => {
-                      onDeleteAccount(acc.id);
-                      onToast(`Removed ${acc.name}`);
+                      const linked = state.transactions.filter(
+                        (t) => t.accountId === acc.id || t.toAccountId === acc.id
+                      ).length;
+                      confirmDestructive(
+                        `Remove ${acc.name}?`,
+                        linked > 0
+                          ? `Its balance leaves your total. ${linked} linked transaction${
+                              linked === 1 ? ' stays' : 's stay'
+                            } in your history.`
+                          : 'Its balance leaves your total.',
+                        'Remove',
+                        () => {
+                          onDeleteAccount(acc.id);
+                          onToast(`Removed ${acc.name}`);
+                        }
+                      );
                     }}
                   >
                     <Ionicons name="trash-outline" size={14} color={Colors.mutedLight} />
@@ -233,6 +296,7 @@ export function AccountsModal({
               onChangeText={setOpeningBalance}
             />
           </View>
+          <FormError message={addError} />
           <TouchableOpacity onPress={handleAdd} style={formStyles.primaryBtn}>
             <Text style={formStyles.primaryBtnText}>Add account</Text>
           </TouchableOpacity>
@@ -267,13 +331,13 @@ export function AccountsModal({
                       onPress={() => setImportAccountId(a.id)}
                       style={[
                         styles.pill,
-                        (importAccountId || state.accounts[0]?.id) === a.id && styles.pillActive,
+                        targetAccountId === a.id && styles.pillActive,
                       ]}
                     >
                       <Text
                         style={[
                           styles.pillText,
-                          (importAccountId || state.accounts[0]?.id) === a.id && styles.pillTextActive,
+                          targetAccountId === a.id && styles.pillTextActive,
                         ]}
                       >
                         {a.name}
@@ -308,17 +372,29 @@ export function AccountsModal({
               ))}
             </View>
           )}
+          {csvText.trim() && (unreadCount > 0 || duplicateCount > 0) ? (
+            <FormError
+              message={[
+                unreadCount > 0
+                  ? `${unreadCount} line(s) could not be read (need date, description, amount).`
+                  : '',
+                duplicateCount > 0 ? `${duplicateCount} row(s) already imported, skipping.` : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            />
+          ) : null}
           <TouchableOpacity
             onPress={handleImportCommit}
-            disabled={parsedRows.length === 0 || state.accounts.length === 0}
+            disabled={newRows.length === 0 || state.accounts.length === 0}
             style={[
               formStyles.primaryBtn,
-              (parsedRows.length === 0 || state.accounts.length === 0) && { opacity: 0.45 },
+              (newRows.length === 0 || state.accounts.length === 0) && { opacity: 0.45 },
             ]}
           >
             <Ionicons name="cloud-upload-outline" size={16} color="#FFFFFF" />
             <Text style={formStyles.primaryBtnText}>
-              Import {parsedRows.length} transaction{parsedRows.length === 1 ? '' : 's'}
+              Import {newRows.length} transaction{newRows.length === 1 ? '' : 's'}
             </Text>
           </TouchableOpacity>
         </View>

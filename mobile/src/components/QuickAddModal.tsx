@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -14,9 +14,11 @@ import { Account, Transaction, TransactionType } from '../types';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/seed';
 import { guessCategory } from '../lib/finance';
 import { generateId, todayISO } from '../lib/format';
-import { parseNaturalExpense } from '../lib/sarvam';
+import { isSarvamConfigured, parseNaturalExpense } from '../lib/sarvam';
 import { Colors } from '../theme';
-import { SheetModal, formStyles } from './ui';
+import { FormError, SheetModal, formStyles } from './ui';
+import { confirmDestructive } from '../lib/confirm';
+import { isValidISODate, parseAmount } from '../lib/validate';
 
 interface QuickAddModalProps {
   open: boolean;
@@ -30,6 +32,7 @@ interface QuickAddModalProps {
 }
 
 const QUICK_MERCHANTS = ['Zomato', 'Swiggy', 'Blinkit', 'Uber', 'Amazon', 'Chai'];
+const AI_EXAMPLES = ['Zomato pe 350 kharch kiye', 'Chai 25 cash', 'Salary 45000 received'];
 
 export function QuickAddModal({
   open,
@@ -55,30 +58,44 @@ export function QuickAddModal({
   const [error, setError] = useState('');
   const [aiInput, setAiInput] = useState('');
   const [aiParsing, setAiParsing] = useState(false);
+  const [aiSuccess, setAiSuccess] = useState('');
+  const sarvamReady = isSarvamConfigured();
+  // Bumped whenever the sheet reopens, so a slow AI reply cannot fill a different entry.
+  const parseRequest = useRef(0);
 
-  async function handleAiParse() {
-    if (!aiInput.trim()) return;
+  async function handleAiParse(sampleText?: string) {
+    const raw = (sampleText ?? aiInput).trim();
+    if (!raw || aiParsing) return;
+    const requestId = ++parseRequest.current;
     setError('');
+    setAiSuccess('');
     setAiParsing(true);
     try {
-      const draft = await parseNaturalExpense(aiInput);
+      const draft = await parseNaturalExpense(raw);
+      if (requestId !== parseRequest.current) return;
       setType(draft.type);
       setAmount(String(draft.amount));
       setMerchant(draft.merchant);
       setCategory(draft.category);
       setIsNecessary(draft.isNecessary);
-      setNote(draft.note ?? aiInput.trim());
+      setNote(draft.note ?? raw);
       setAiInput('');
+      setAiSuccess(`Filled: ${draft.merchant} · ₹${draft.amount} · ${draft.category}`);
     } catch (e) {
+      if (requestId !== parseRequest.current) return;
       setError(e instanceof Error ? e.message : 'Sarvam parse failed.');
     } finally {
-      setAiParsing(false);
+      if (requestId === parseRequest.current) setAiParsing(false);
     }
   }
 
   useEffect(() => {
+    parseRequest.current += 1;
     if (!open) return;
     setError('');
+    setAiInput('');
+    setAiSuccess('');
+    setAiParsing(false);
     if (editingTx) {
       setType(editingTx.type);
       setAmount(String(editingTx.amount));
@@ -124,9 +141,9 @@ export function QuickAddModal({
   }
 
   function handleSubmit() {
-    const num = Number(amount);
-    if (!Number.isFinite(num) || num <= 0) {
-      setError('Enter an amount greater than ₹0.');
+    const num = parseAmount(amount);
+    if (num === null) {
+      setError('Enter an amount of at least ₹1.');
       return;
     }
     if (accounts.length === 0) {
@@ -137,16 +154,25 @@ export function QuickAddModal({
       setError('Choose two different accounts for a self-transfer.');
       return;
     }
+    if (!isValidISODate(date.trim())) {
+      setError('Enter the date as YYYY-MM-DD, e.g. 2026-01-31.');
+      return;
+    }
+    if (!accounts.some((a) => a.id === accountId)) {
+      setError('Choose an account for this entry.');
+      return;
+    }
     const fromName = accounts.find((a) => a.id === accountId)?.name ?? 'Account';
     const toName = accounts.find((a) => a.id === toAccountId)?.name ?? 'Account';
     const finalMerchant =
       type === 'transfer' ? `${fromName} → ${toName}` : merchant.trim() || category;
 
     onSave({
+      ...editingTx,
       id: editingTx?.id ?? generateId('tx'),
       type,
-      amount: Math.round(num),
-      date,
+      amount: num,
+      date: date.trim(),
       time: editingTx?.time ?? new Date().toTimeString().slice(0, 5),
       merchant: finalMerchant,
       category: type === 'transfer' ? 'Self Transfer' : category,
@@ -186,25 +212,30 @@ export function QuickAddModal({
         ))}
       </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
       {!editingTx && (
         <View style={styles.aiBox}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 }}>
             <Ionicons name="sparkles" size={13} color={Colors.terracotta} />
-            <Text style={{ fontSize: 11, fontWeight: '800', color: Colors.terracottaDark }}>
+            <Text style={{ fontSize: 11, fontWeight: '800', color: Colors.terracottaDark, flex: 1 }}>
               Smart Fill with Sarvam 105B (English / Hinglish)
             </Text>
           </View>
+          {!sarvamReady && (
+            <Text style={{ fontSize: 10.5, color: Colors.goldDark, marginBottom: 6, lineHeight: 14 }}>
+              Add EXPO_PUBLIC_SARVAM_API_KEY in mobile/.env to enable live AI parsing.
+            </Text>
+          )}
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <TextInput
               style={[formStyles.input, { flex: 1, paddingVertical: 8, fontSize: 12.5 }]}
               placeholder='e.g. "Zomato pe 350 kharch kiye"'
               value={aiInput}
               onChangeText={setAiInput}
+              returnKeyType="done"
+              onSubmitEditing={() => handleAiParse()}
             />
             <TouchableOpacity
-              onPress={handleAiParse}
+              onPress={() => handleAiParse()}
               disabled={aiParsing || !aiInput.trim()}
               style={[styles.aiBtn, (aiParsing || !aiInput.trim()) && { opacity: 0.5 }]}
             >
@@ -215,6 +246,26 @@ export function QuickAddModal({
               )}
             </TouchableOpacity>
           </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 7 }}>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {AI_EXAMPLES.map((ex) => (
+                <TouchableOpacity
+                  key={ex}
+                  disabled={aiParsing}
+                  onPress={() => {
+                    setAiInput(ex);
+                    if (sarvamReady) handleAiParse(ex);
+                  }}
+                  style={styles.aiExampleChip}
+                >
+                  <Text style={styles.aiExampleText}>{ex}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </ScrollView>
+          {aiSuccess ? (
+            <Text style={styles.aiSuccessText}>✓ {aiSuccess}</Text>
+          ) : null}
         </View>
       )}
 
@@ -364,14 +415,25 @@ export function QuickAddModal({
         </View>
       )}
 
+      <FormError message={error} />
+
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
         {editingTx && onDelete && (
           <TouchableOpacity
-            onPress={() => {
-              onDelete(editingTx.id);
-              onClose();
-            }}
+            onPress={() =>
+              confirmDestructive(
+                'Delete transaction?',
+                `${editingTx.merchant} will be removed and balances recalculated.`,
+                'Delete',
+                () => {
+                  onDelete(editingTx.id);
+                  onClose();
+                }
+              )
+            }
             style={styles.deleteBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Delete transaction"
           >
             <Ionicons name="trash-outline" size={18} color={Colors.roseDark} />
           </TouchableOpacity>
@@ -453,14 +515,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  errorText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.roseDark,
-    backgroundColor: Colors.roseSoft,
-    padding: 10,
-    borderRadius: 12,
-  },
   aiBox: {
     backgroundColor: Colors.terracottaSoft,
     borderWidth: 1,
@@ -474,5 +528,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  aiExampleChip: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: Colors.terracottaBorder,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  aiExampleText: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: Colors.terracottaDark,
+  },
+  aiSuccessText: {
+    marginTop: 7,
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.emerald,
   },
 });

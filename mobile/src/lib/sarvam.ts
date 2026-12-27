@@ -1,3 +1,4 @@
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/seed';
 import { AppState, TransactionType } from '../types';
 import {
   computeFrequentSmallTransactions,
@@ -9,6 +10,40 @@ import {
 import { currentMonthKey, formatINR, todayISO } from './format';
 
 const SARVAM_BASE_URL = 'https://api.sarvam.ai';
+const REQUEST_TIMEOUT_MS = 30000;
+
+/** POST with a timeout, so a stalled connection cannot leave a spinner running forever. */
+async function postSarvam<T>(path: string, prefix: string, body: object): Promise<T> {
+  const headers = getHeaders();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${SARVAM_BASE_URL}${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw friendlyError(prefix, res.status, errText, res.statusText);
+    }
+    return (await res.json()) as T;
+  } catch (e) {
+    if (controller.signal.aborted) {
+      throw new Error(`${prefix}: The request timed out. Check your connection and try again.`);
+    }
+    if (e instanceof TypeError) {
+      throw new Error(`${prefix}: No network connection. Check your internet and try again.`);
+    }
+    if (e instanceof SyntaxError) {
+      throw new Error(`${prefix}: The server sent an unreadable reply. Please try again.`);
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export interface IndianLanguage {
   code: string;
@@ -55,6 +90,35 @@ function getHeaders(): Record<string, string> {
   };
 }
 
+function friendlyError(prefix: string, status: number, errText: string, statusText: string): Error {
+  if (status === 401 || status === 403) {
+    return new Error(
+      `${prefix}: Invalid or unauthorized API key. Check EXPO_PUBLIC_SARVAM_API_KEY in mobile/.env.`
+    );
+  }
+  if (status === 429) {
+    return new Error(`${prefix}: Rate limit reached. Please wait a few seconds and try again.`);
+  }
+  const clean = errText.replace(/\s+/g, ' ').trim().slice(0, 140);
+  return new Error(`${prefix} (${status}): ${clean || statusText}`);
+}
+
+function normalizeCategory(raw: string | undefined, type: TransactionType): string {
+  if (type === 'transfer') return 'Self Transfer';
+  const allowed: readonly string[] = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const fallback = type === 'income' ? 'Other Income' : 'Miscellaneous';
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  const exact = allowed.find((c) => c.toLowerCase() === trimmed.toLowerCase());
+  if (exact) return exact;
+  const partial = allowed.find(
+    (c) =>
+      c.toLowerCase().includes(trimmed.toLowerCase()) ||
+      trimmed.toLowerCase().includes(c.toLowerCase().split(' ')[0])
+  );
+  return partial ?? fallback;
+}
+
 /**
  * Mayura / Sarvam Translate (POST /translate)
  */
@@ -72,24 +136,13 @@ export async function translateText(
   // mayura:v1 supports up to 1,000 characters per request
   const safeInput = trimmed.slice(0, 990);
 
-  const res = await fetch(`${SARVAM_BASE_URL}/translate`, {
-    method: 'POST',
-    headers: getHeaders(),
-    body: JSON.stringify({
-      input: safeInput,
-      source_language_code: sourceLanguageCode,
-      target_language_code: targetLanguageCode,
-      model: 'mayura:v1',
-      mode: 'modern-colloquial',
-    }),
+  const data = await postSarvam<{ translated_text?: string }>('/translate', 'Sarvam Translate', {
+    input: safeInput,
+    source_language_code: sourceLanguageCode,
+    target_language_code: targetLanguageCode,
+    model: 'mayura:v1',
+    mode: 'modern-colloquial',
   });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Sarvam Translate error (${res.status}): ${errText || res.statusText}`);
-  }
-
-  const data = (await res.json()) as { translated_text?: string };
   return data.translated_text ?? safeInput;
 }
 
@@ -161,31 +214,20 @@ export async function askGullakCoach(
       : 'Reply in clear, simple English.',
   ].join(' ');
 
-  const res = await fetch(`${SARVAM_BASE_URL}/v2/chat/completions`, {
-    method: 'POST',
-    headers: getHeaders(),
-    body: JSON.stringify({
-      model: 'sarvam-105b',
-      temperature: 0.4,
-      max_tokens: 350,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        {
-          role: 'user',
-          content: `Here is my current SpendShield summary:\n${ledgerContext}\n\nQuestion: ${userQuestion}`,
-        },
-      ],
-    }),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Sarvam 105B error (${res.status}): ${errText || res.statusText}`);
-  }
-
-  const data = (await res.json()) as {
+  const data = await postSarvam<{
     choices?: { message?: { content?: string } }[];
-  };
+  }>('/v2/chat/completions', 'Sarvam 105B', {
+    model: 'sarvam-105b',
+    temperature: 0.4,
+    max_tokens: 600,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: `Here is my current SpendShield summary:\n${ledgerContext}\n\nQuestion: ${userQuestion}`,
+      },
+    ],
+  });
   const reply = data.choices?.[0]?.message?.content?.trim();
   if (!reply) {
     throw new Error('Empty response from Sarvam 105B.');
@@ -207,53 +249,50 @@ export interface ParsedExpenseDraft {
  * e.g. "Zomato pe 350 kharch kiye" -> { type: 'expense', amount: 350, merchant: 'Zomato', ... }
  */
 export async function parseNaturalExpense(rawText: string): Promise<ParsedExpenseDraft> {
-  const res = await fetch(`${SARVAM_BASE_URL}/v2/chat/completions`, {
-    method: 'POST',
-    headers: getHeaders(),
-    body: JSON.stringify({
-      model: 'sarvam-105b',
-      temperature: 0,
-      max_tokens: 220,
-      messages: [
-        {
-          role: 'system',
-          content: [
-            'Extract a single Indian personal finance transaction from English, Hinglish, or Indian-language text.',
-            'Respond ONLY with a valid JSON object matching this schema (no markdown, no explanation):',
-            '{"type":"expense"|"income"|"transfer","amount":number,"merchant":string,"category":string,"isNecessary":boolean,"note":string}',
-            'Allowed expense categories: Food & Dining, Groceries, Transport, Shopping, Subscriptions, Bills & Utilities, Rent & Housing, Health, Education, Entertainment, Personal Care, Travel, Miscellaneous.',
-            'Allowed income categories: Salary, Pocket Money, Freelance, Refund, Interest, Gift, Other Income.',
-          ].join(' '),
-        },
-        { role: 'user', content: rawText.trim() },
-      ],
-    }),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Sarvam 105B parse error (${res.status}): ${errText || res.statusText}`);
-  }
-
-  const data = (await res.json()) as {
+  const data = await postSarvam<{
     choices?: { message?: { content?: string } }[];
-  };
+  }>('/v2/chat/completions', 'Sarvam 105B parse', {
+    model: 'sarvam-105b',
+    temperature: 0,
+    max_tokens: 400,
+    messages: [
+      {
+        role: 'system',
+        content: [
+          'Extract a single Indian personal finance transaction from English, Hinglish, or Indian-language text.',
+          'Respond ONLY with a valid JSON object matching this schema (no markdown, no explanation):',
+          '{"type":"expense"|"income"|"transfer","amount":number,"merchant":string,"category":string,"isNecessary":boolean,"note":string}',
+          'Allowed expense categories: Food & Dining, Groceries, Transport, Shopping, Subscriptions, Bills & Utilities, Rent & Housing, Health, Education, Entertainment, Personal Care, Travel, Miscellaneous.',
+          'Allowed income categories: Salary, Pocket Money, Freelance, Refund, Interest, Gift, Other Income.',
+        ].join(' '),
+      },
+      { role: 'user', content: rawText.trim() },
+    ],
+  });
   const content = data.choices?.[0]?.message?.content ?? '';
   const jsonMatch = content.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
     throw new Error('Could not parse structured transaction from Sarvam 105B.');
   }
-  const parsed = JSON.parse(jsonMatch[0]) as Partial<ParsedExpenseDraft>;
+  let parsed: Partial<ParsedExpenseDraft>;
+  try {
+    parsed = JSON.parse(jsonMatch[0]) as Partial<ParsedExpenseDraft>;
+  } catch {
+    throw new Error('Could not understand that entry. Try rephrasing, e.g. "Chai 25 cash".');
+  }
   const amount = Math.round(Number(parsed.amount));
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error('No valid rupee amount detected.');
   }
 
+  const normalizedType: TransactionType =
+    parsed.type === 'income' || parsed.type === 'transfer' ? parsed.type : 'expense';
+
   return {
-    type: parsed.type === 'income' || parsed.type === 'transfer' ? parsed.type : 'expense',
+    type: normalizedType,
     amount,
     merchant: String(parsed.merchant ?? 'Entry').trim() || 'Entry',
-    category: String(parsed.category ?? 'Miscellaneous').trim() || 'Miscellaneous',
+    category: normalizeCategory(parsed.category, normalizedType),
     isNecessary: Boolean(parsed.isNecessary),
     note: parsed.note ? String(parsed.note).trim() : rawText.trim(),
   };

@@ -47,6 +47,9 @@ export function BottomNav({
             activeOpacity={0.85}
             onPress={() => onSelectTab('gullak')}
             style={styles.fabTouch}
+            accessibilityRole="tab"
+            accessibilityLabel="Gullak"
+            accessibilityState={{ selected: activeTab === 'gullak' }}
           >
             <LinearGradient
               colors={
@@ -109,6 +112,9 @@ function NavItem({
       activeOpacity={0.75}
       onPress={onPress}
       style={styles.item}
+      accessibilityRole="tab"
+      accessibilityLabel={badge > 0 ? `${label}, ${badge} new` : label}
+      accessibilityState={{ selected: active }}
     >
       <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
         <Ionicons

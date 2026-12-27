@@ -84,6 +84,9 @@ export function OnboardingOverlay({ open, onFinish }: OnboardingOverlayProps) {
             {SLIDES.map((_, i) => (
               <TouchableOpacity
                 key={i}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Go to slide ${i + 1}`}
                 onPress={() => setStep(i)}
                 style={[styles.dot, i === step && styles.dotActive]}
               />

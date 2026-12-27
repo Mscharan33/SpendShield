@@ -9,6 +9,7 @@ import {
   Transaction,
 } from '../types';
 import { addDaysISO, currentMonthKey, daysBetween, previousMonthKey, todayISO } from './format';
+import { isValidISODate } from './validate';
 
 /**
  * Deterministic account balance computation.
@@ -310,9 +311,8 @@ export function computeGullakSummary(goals: SavingsGoal[], monthKey: string = cu
   for (const goal of goals) {
     const saved = computeGoalSaved(goal);
     totalSaved += saved;
-    if (goal.status !== 'paused') {
-      totalTarget += goal.targetAmount;
-    }
+    // Paused goals count on both sides so progress and totals stay consistent.
+    totalTarget += goal.targetAmount;
     if (goal.status === 'active') activeCount += 1;
     if (goal.status === 'completed') completedCount += 1;
     for (const c of goal.contributions) {
@@ -368,6 +368,55 @@ export function computeSubscriptionSummary(subscriptions: Subscription[], refDat
     cancellationTracking,
     autoPayCount,
   };
+}
+
+function addMonthsISO(isoDate: string, months: number, day: number): string {
+  const [y, m] = isoDate.split('-').map(Number);
+  const lastDay = new Date(y, m - 1 + months + 1, 0).getDate();
+  const dt = new Date(y, m - 1 + months, Math.min(day, lastDay));
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
+    dt.getDate()
+  ).padStart(2, '0')}`;
+}
+
+/**
+ * Moves a past renewal date of an active auto-pay subscription to its next occurrence.
+ * Manual payments keep their date, so a missed one is not hidden.
+ */
+export function rollForwardSubscriptions(
+  subscriptions: Subscription[],
+  refDate: string = todayISO()
+): Subscription[] {
+  const months = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+  return subscriptions.map((sub) => {
+    if (sub.status !== 'active' || !sub.isAutoPay || !(sub.nextPaymentDate < refDate)) return sub;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sub.nextPaymentDate)) return sub;
+    let next = sub.nextPaymentDate;
+    // The billing day is remembered, so a 31st does not stick at the 28th after February.
+    const billingDay = sub.billingDay ?? Number(sub.nextPaymentDate.slice(8));
+    for (let i = 1; next < refDate && i <= 2000; i++) {
+      next =
+        sub.frequency === 'weekly'
+          ? addDaysISO(sub.nextPaymentDate, i * 7)
+          : addMonthsISO(sub.nextPaymentDate, i * months[sub.frequency], billingDay);
+    }
+    return { ...sub, nextPaymentDate: next, billingDay };
+  });
+}
+
+/** Consecutive days with at least one logged transaction, ending today or yesterday. */
+export function computeLoggingStreak(
+  transactions: Transaction[],
+  refDate: string = todayISO()
+): number {
+  const days = new Set(transactions.map((t) => t.date));
+  let cursor = days.has(refDate) ? refDate : addDaysISO(refDate, -1);
+  let streak = 0;
+  while (days.has(cursor)) {
+    streak += 1;
+    cursor = addDaysISO(cursor, -1);
+  }
+  return streak;
 }
 
 // ---------- LEND & LOAN CALCULATIONS ----------
@@ -544,6 +593,10 @@ export function guessCategory(merchant: string): string {
   return 'Miscellaneous';
 }
 
+export function isHeaderLine(line: string): boolean {
+  return /date/i.test(line.split(',')[0]) && /amount|debit|description/i.test(line);
+}
+
 export function parseBankStatementCSV(csvText: string): ParsedCSVRow[] {
   const lines = csvText
     .split(/\r?\n/)
@@ -554,17 +607,15 @@ export function parseBankStatementCSV(csvText: string): ParsedCSVRow[] {
   for (const line of lines) {
     const parts = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map((p) => p.replace(/^"|"$/g, '').trim());
     if (parts.length < 3) continue;
-    // Skip header lines
-    if (/date/i.test(parts[0]) && /amount|debit|description/i.test(line)) continue;
+    if (isHeaderLine(line)) continue;
 
     // Normalize date: accept YYYY-MM-DD or DD/MM/YYYY or DD-MM-YYYY
     let dateStr = parts[0];
-    if (/^\d{2}[/-]\d{2}[/-]\d{4}$/.test(dateStr)) {
+    if (/^\d{1,2}[/-]\d{1,2}[/-]\d{4}$/.test(dateStr)) {
       const [d, m, y] = dateStr.split(/[/-]/);
-      dateStr = `${y}-${m}-${d}`;
-    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-      continue;
+      dateStr = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
     }
+    if (!isValidISODate(dateStr)) continue;
 
     const merchant = parts[1] || 'Bank Entry';
     const rawAmt = parts[2].replace(/[₹,\s]/g, '');
@@ -576,7 +627,7 @@ export function parseBankStatementCSV(csvText: string): ParsedCSVRow[] {
       hint === 'cr' || hint === 'credit' || hint === 'income' || (numeric > 0 && /salary|refund|interest/.test(merchant.toLowerCase()));
     const amount = Math.abs(numeric);
     const type: 'expense' | 'income' = isIncome ? 'income' : 'expense';
-    const category = type === 'income' ? (merchant.toLowerCase().includes('salary') ? 'Salary' : 'Other Income') : guessCategory(merchant);
+    const category = type === 'income' ? (merchant.toLowerCase().includes('salary') ? 'Salary' : 'Other Income') : guessCategory(merchant).replace('Salary', 'Miscellaneous');
 
     rows.push({ date: dateStr, merchant, amount, type, category, raw: line });
   }

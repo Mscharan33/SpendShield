@@ -16,7 +16,9 @@ import { computeSubscriptionSummary, isSubscriptionUnused, monthlyEquivalent } f
 import { addDaysISO, daysBetween, formatINR, formatShortDate, generateId, todayISO } from '../lib/format';
 import { Colors, Shadows } from '../theme';
 import { MerchantBadge } from '../components/MerchantBadge';
-import { InlineChip, SheetModal, formStyles } from '../components/ui';
+import { EmptyState, FormError, InlineChip, SheetModal, formStyles } from '../components/ui';
+import { confirmDestructive } from '../lib/confirm';
+import { isValidISODate, parseAmount } from '../lib/validate';
 
 interface AlertsScreenProps {
   state: AppState;
@@ -50,6 +52,7 @@ export function AlertsScreen({
   const [accountId, setAccountId] = useState(state.accounts[0]?.id ?? '');
   const [isAutoPay, setIsAutoPay] = useState(true);
   const [reminderDays, setReminderDays] = useState('3');
+  const [formError, setFormError] = useState('');
 
   const today = todayISO();
   const summary = useMemo(() => computeSubscriptionSummary(state.subscriptions, today), [state.subscriptions, today]);
@@ -66,6 +69,7 @@ export function AlertsScreen({
   }, [state.subscriptions, summary.upcoming, filter]);
 
   function openNew() {
+    setFormError('');
     setEditing(null);
     setName('');
     setCategory('Entertainment');
@@ -79,6 +83,7 @@ export function AlertsScreen({
   }
 
   function openEdit(sub: Subscription) {
+    setFormError('');
     setEditing(sub);
     setName(sub.name);
     setCategory(sub.category);
@@ -92,15 +97,19 @@ export function AlertsScreen({
   }
 
   function handleSave() {
-    const num = Number(amount);
-    if (!name.trim() || !Number.isFinite(num) || num <= 0) return;
+    const num = parseAmount(amount);
+    if (!name.trim()) return setFormError('Enter the service name.');
+    if (num === null) return setFormError('Enter an amount of at least ₹1.');
+    if (!isValidISODate(nextDate.trim())) return setFormError('Enter the date as YYYY-MM-DD.');
     const payload: Subscription = {
+      ...editing,
       id: editing?.id ?? generateId('sub'),
       name: name.trim(),
       category: category.trim() || 'Entertainment',
-      amount: Math.round(num),
+      amount: num,
       frequency,
-      nextPaymentDate: nextDate,
+      nextPaymentDate: nextDate.trim(),
+      billingDay: nextDate.trim() === editing?.nextPaymentDate ? editing.billingDay : undefined,
       paymentAccountId: accountId || state.accounts[0]?.id || '',
       isAutoPay,
       mandateType: isAutoPay ? 'UPI AutoPay' : 'Manual',
@@ -259,6 +268,16 @@ export function AlertsScreen({
                       </TouchableOpacity>
                     </>
                   )}
+                  {unused && (
+                    <InlineChip
+                      tone="sage"
+                      label="I used it"
+                      onPress={() => {
+                        onUpdateSubscription({ ...sub, lastUsedDate: today });
+                        onToast(`Marked ${sub.name} as used today`);
+                      }}
+                    />
+                  )}
                   {sub.status === 'cancellation_requested' && (
                     <InlineChip
                       tone="sage"
@@ -273,9 +292,13 @@ export function AlertsScreen({
             );
           })
         ) : (
-          <View style={styles.emptyCard}>
-            <Text style={{ color: '#7A7169', fontSize: 13 }}>No recurring entries in this view.</Text>
-          </View>
+          <EmptyState
+            icon="notifications-outline"
+            title="Nothing here"
+            body="No recurring payments in this view."
+            actionLabel="Add payment"
+            onAction={openNew}
+          />
         )}
       </View>
 
@@ -313,15 +336,25 @@ export function AlertsScreen({
           <Text style={{ fontSize: 13, fontWeight: '700', color: '#292522' }}>Auto-pay mandate active</Text>
           <Switch value={isAutoPay} onValueChange={setIsAutoPay} trackColor={{ false: '#CBD5E1', true: '#FDBA74' }} thumbColor={isAutoPay ? Colors.terracotta : '#FFFFFF'} />
         </View>
+        <FormError message={formError} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {editing && (
             <TouchableOpacity
-              onPress={() => {
-                onDeleteSubscription(editing.id);
-                setSheetOpen(false);
-                onToast(`Removed ${editing.name}`);
-              }}
+              onPress={() =>
+                confirmDestructive(
+                  'Remove payment?',
+                  `${editing.name} will no longer be tracked. This does not cancel the mandate with your bank.`,
+                  'Remove',
+                  () => {
+                    onDeleteSubscription(editing.id);
+                    setSheetOpen(false);
+                    onToast(`Removed ${editing.name}`);
+                  }
+                )
+              }
               style={styles.deleteBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Remove payment"
             >
               <Ionicons name="trash-outline" size={18} color={Colors.roseDark} />
             </TouchableOpacity>
@@ -388,7 +421,6 @@ const styles = StyleSheet.create({
   subAmt: { fontSize: 14.5, fontWeight: '800', color: '#292522' },
   mutedSmall: { fontSize: 11, color: '#7A7169', marginTop: 1, textTransform: 'capitalize' },
   tag: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  emptyCard: { backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderStyle: 'dashed', borderColor: '#D8CEC2', padding: 24, alignItems: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8E1D9', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   deleteBtn: { width: 48, borderRadius: 16, backgroundColor: '#FCECE9', borderWidth: 1, borderColor: '#E8C8C3', alignItems: 'center', justifyContent: 'center' },
 });

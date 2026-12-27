@@ -19,6 +19,7 @@ import {
   computeGoalSaved,
   computeGullakSummary,
   computeLoanSummary,
+  computeLoggingStreak,
   computeMerchantSummaries,
   computeMonthlySummary,
   computeSpendingWindows,
@@ -111,6 +112,13 @@ export function HomeScreen({
       : 0;
 
   const displayINR = (val: number) => (hideBalances ? '₹••••' : formatINR(val));
+  const streak = useMemo(
+    () => computeLoggingStreak(state.transactions, today),
+    [state.transactions, today]
+  );
+  const budget = state.profile.monthlyBudget;
+  const budgetPct = budget > 0 ? Math.round((monthly.expenses / budget) * 100) : 0;
+  const budgetLeft = budget - monthly.expenses;
 
   const periodTxs = useMemo(() => {
     if (period === 'daily') return state.transactions.filter((t) => t.date === today);
@@ -148,7 +156,7 @@ export function HomeScreen({
         tag: 'MONEY LEAK INSIGHT',
         text:
           foodAmt > 0
-            ? `You spent ${formatINR(foodAmt)} on food & dining. Cutting it by 20% could save ~${formatINR(
+            ? `You spent ${displayINR(foodAmt)} on food & dining. Cutting it by 20% could save ~${displayINR(
                 estSave
               )} this month.`
             : 'Keep logging your daily spends to uncover silent money leaks automatically.',
@@ -166,7 +174,7 @@ export function HomeScreen({
           subSummary.upcoming.length > 0
             ? `${subSummary.upcoming.length} recurring payment${
                 subSummary.upcoming.length === 1 ? '' : 's'
-              } totaling ${formatINR(dueTotal)} due within 14 days.`
+              } totaling ${displayINR(dueTotal)} due within 14 days.`
             : 'No upcoming subscriptions due in the next 14 days.',
         cta: 'Review Alerts →',
         tab: 'alerts' as NavTab,
@@ -180,7 +188,7 @@ export function HomeScreen({
         tag: 'LEND & LOAN REMINDER',
         text:
           loanSummary.totalLentOutstanding > 0
-            ? `You have ${formatINR(loanSummary.totalLentOutstanding)} yet to receive across ${
+            ? `You have ${displayINR(loanSummary.totalLentOutstanding)} yet to receive across ${
                 loanSummary.lentPeopleCount
               } ${loanSummary.lentPeopleCount === 1 ? 'person' : 'people'}.`
             : 'Your personal lending ledger is all settled.',
@@ -193,7 +201,7 @@ export function HomeScreen({
         icon: 'cash' as IconName,
       },
     ];
-  }, [periodCats, subSummary, loanSummary]);
+  }, [periodCats, subSummary, loanSummary, hideBalances]);
 
   const activeInsight = insights[insightIndex % insights.length];
 
@@ -217,8 +225,14 @@ export function HomeScreen({
   }, [state.transactions, txFilter, txSearch, accountMap]);
 
   function handleDrop500() {
-    const target = selectedGoal ?? state.goals.find((g) => g.status === 'active') ?? state.goals[0];
+    const target =
+      selectedGoal?.status === 'active'
+        ? selectedGoal
+        : selectedGoal
+          ? undefined
+          : state.goals.find((g) => g.status === 'active');
     if (!target) {
+      // No active goal to receive money: let the user pick or create one.
       onNavigate('gullak');
       return;
     }
@@ -266,7 +280,7 @@ export function HomeScreen({
         style={[styles.hero, Shadows.hero, { paddingTop: Math.max(18, insets.top + 8) }]}
       >
         <View style={styles.heroTopRow}>
-          <TouchableOpacity onPress={onOpenProfile} style={styles.avatarBtn} activeOpacity={0.8}>
+          <TouchableOpacity onPress={onOpenProfile} style={styles.avatarBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel="Profile and settings" activeOpacity={0.8}>
             <Ionicons name="person-outline" size={16} color={Colors.cream} />
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 10 }}>
@@ -276,19 +290,24 @@ export function HomeScreen({
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
               <Text style={styles.brandName}>SpendShield</Text>
-              <View style={styles.streakPill}>
-                <Ionicons name="flame" size={10} color={Colors.gold} />
-                <Text style={styles.streakText}>7d streak</Text>
-              </View>
+              {streak > 1 && (
+                <View style={styles.streakPill}>
+                  <Ionicons name="flame" size={10} color={Colors.gold} />
+                  <Text style={styles.streakText}>{streak}d streak</Text>
+                </View>
+              )}
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            <TouchableOpacity onPress={onOpenCoach} style={styles.heroIconBtn}>
+            <TouchableOpacity onPress={onOpenCoach} style={styles.heroIconBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel="Open AI coach">
               <Ionicons name="sparkles-outline" size={16} color={Colors.gold} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setHideBalances((h) => !h)}
               style={styles.heroIconBtn}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={hideBalances ? 'Show balances' : 'Hide balances'}
             >
               <Ionicons
                 name={hideBalances ? 'eye-off-outline' : 'eye-outline'}
@@ -296,7 +315,7 @@ export function HomeScreen({
                 color={Colors.cream}
               />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => onNavigate('alerts')} style={styles.heroIconBtn}>
+            <TouchableOpacity onPress={() => onNavigate('alerts')} style={styles.heroIconBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel="Alerts">
               <Ionicons name="notifications-outline" size={16} color={Colors.cream} />
               {alertCount > 0 && <View style={styles.heroDot} />}
             </TouchableOpacity>
@@ -347,6 +366,32 @@ export function HomeScreen({
             </Text>
           </View>
         </View>
+
+        {/* Monthly budget progress */}
+        {budget > 0 && (
+          <TouchableOpacity
+            onPress={onOpenProfile}
+            activeOpacity={0.8}
+            style={styles.budgetBox}
+            accessibilityRole="button"
+            accessibilityLabel={`Monthly budget, ${budgetPct} percent used. Edit budget`}
+          >
+            <View style={styles.rowBetween}>
+              <Text style={styles.budgetText}>Monthly budget · {budgetPct}% used</Text>
+              <Text style={styles.budgetText}>
+                {budgetLeft >= 0
+                  ? `${displayINR(budgetLeft)} left`
+                  : `${displayINR(-budgetLeft)} over`}
+              </Text>
+            </View>
+            <PillProgressBar
+              percent={budgetPct}
+              color={budgetPct >= 100 ? '#FDA4AF' : budgetPct >= 80 ? Colors.gold : '#6EE7B7'}
+              trackColor="rgba(255,255,255,0.22)"
+              height={6}
+            />
+          </TouchableOpacity>
+        )}
 
         {/* Linked Accounts Pills */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -456,7 +501,7 @@ export function HomeScreen({
             <View style={{ flex: 1, gap: 6 }}>
               <Text style={styles.mutedSmall}>Total Saved</Text>
               <Text style={styles.gullakAmt}>{displayINR(gSaved)}</Text>
-              <Text style={styles.mutedSmall}>of {formatINR(gTarget)} target</Text>
+              <Text style={styles.mutedSmall}>of {displayINR(gTarget)} target</Text>
               <PillProgressBar percent={gPct} color={Colors.terracotta} trackColor="#FED7AA" height={10} />
               <View style={styles.rowBetween}>
                 <Text style={styles.mutedSmall}>
@@ -903,5 +948,7 @@ const styles = StyleSheet.create({
   txAmt: { fontSize: 13, fontWeight: '800' },
   txAccBadge: { backgroundColor: Colors.borderLight, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1, marginTop: 2 },
   txAccText: { fontSize: 9, fontWeight: '700', color: '#64748B' },
+  budgetBox: { gap: 6, marginBottom: 12 },
+  budgetText: { fontSize: 10.5, fontWeight: '700', color: Colors.peachText },
   emptyText: { textAlign: 'center', color: '#64748B', fontSize: 12.5, paddingVertical: 20 },
 });

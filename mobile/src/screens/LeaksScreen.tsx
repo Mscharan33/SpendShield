@@ -23,7 +23,8 @@ import {
 import { currentMonthKey, formatCompactINR, formatINR, formatShortDate } from '../lib/format';
 import { BUBBLE_COLORS, Colors, Shadows } from '../theme';
 import { MerchantBadge } from '../components/MerchantBadge';
-import { PillProgressBar, SheetModal, formStyles } from '../components/ui';
+import { EmptyState, FormError, PillProgressBar, SheetModal, formStyles } from '../components/ui';
+import { parseAmount } from '../lib/validate';
 
 interface LeaksScreenProps {
   state: AppState;
@@ -45,6 +46,7 @@ export function LeaksScreen({
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [editingBudget, setEditingBudget] = useState<CategoryBudget | null>(null);
   const [budgetValue, setBudgetValue] = useState('');
+  const [budgetError, setBudgetError] = useState('');
 
   const monthKey = currentMonthKey();
   const monthly = useMemo(() => computeMonthlySummary(state.transactions, monthKey), [state.transactions, monthKey]);
@@ -78,15 +80,16 @@ export function LeaksScreen({
   }, [state.transactions, searchQuery, selectedCategory, necessityFilter]);
 
   function openBudgetEdit(category: ExpenseCategory, currentLimit: number) {
+    setBudgetError('');
     setEditingBudget({ category, limit: currentLimit });
     setBudgetValue(String(currentLimit));
   }
 
   function handleBudgetSubmit() {
     if (!editingBudget) return;
-    const num = Number(budgetValue);
-    if (!Number.isFinite(num) || num <= 0) return;
-    onSaveBudget({ category: editingBudget.category, limit: Math.round(num) });
+    const num = parseAmount(budgetValue);
+    if (num === null) return setBudgetError('Enter a limit of at least ₹1.');
+    onSaveBudget({ category: editingBudget.category, limit: num });
     setEditingBudget(null);
   }
 
@@ -139,7 +142,7 @@ export function LeaksScreen({
               <View style={[styles.card, Shadows.card]}>
                 <View style={styles.rowBetween}>
                   <Text style={styles.cardTitle}>Where money is going</Text>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#4668F2' }}>Tap to filter</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: Colors.terracottaDark }}>Tap to filter</Text>
                 </View>
                 <View style={styles.bubbleWrap}>
                   {bubbleCats.map((cat, idx) => {
@@ -180,12 +183,12 @@ export function LeaksScreen({
                       <View
                         style={[
                           styles.barFill,
-                          { width: `${Math.min(pct, isLatest ? 100 : 72)}%`, backgroundColor: isLatest ? '#4668F2' : '#DFE3F2' },
+                          { width: `${Math.min(pct, isLatest ? 100 : 72)}%`, backgroundColor: isLatest ? Colors.terracotta : '#F2DDD0' },
                         ]}
                       >
-                        <Text style={[styles.barLabel, { color: isLatest ? '#FFFFFF' : '#171821' }]}>{m.label}</Text>
+                        <Text style={[styles.barLabel, { color: isLatest ? '#FFFFFF' : Colors.ink }]}>{m.label}</Text>
                       </View>
-                      <Text style={[styles.barVal, { color: isLatest ? '#FFFFFF' : '#171821' }]}>
+                      <Text style={[styles.barVal, { color: isLatest && pct >= 85 ? '#FFFFFF' : Colors.ink }]}>
                         {formatINR(m.expenses)}
                       </Text>
                     </View>
@@ -307,6 +310,9 @@ export function LeaksScreen({
 
         {subView === 'apps' && (
           <View style={{ gap: 8 }}>
+            {merchants.length === 0 && (
+              <EmptyState icon="apps-outline" title="No spending yet" body="Apps and shops you pay this month appear here." />
+            )}
             {merchants.map((m) => (
               <TouchableOpacity key={m.merchant} onPress={() => onInspectMerchant(m.merchant)} style={styles.listCard}>
                 <MerchantBadge name={m.merchant} category={m.category} size="md" />
@@ -359,6 +365,9 @@ export function LeaksScreen({
                 )}
               </View>
             </ScrollView>
+            {filteredTx.length === 0 && (
+              <EmptyState icon="search-outline" title="No transactions found" body="Try another search or filter." />
+            )}
             {filteredTx.map((tx) => (
               <TouchableOpacity key={tx.id} onPress={() => onEditTransaction(tx)} style={styles.listCard}>
                 <MerchantBadge name={tx.merchant} category={tx.category} size="sm" />
@@ -391,6 +400,7 @@ export function LeaksScreen({
           <Text style={formStyles.label}>Monthly limit (₹)</Text>
           <TextInput style={formStyles.input} keyboardType="numeric" value={budgetValue} onChangeText={setBudgetValue} />
         </View>
+        <FormError message={budgetError} />
         <TouchableOpacity onPress={handleBudgetSubmit} style={formStyles.primaryBtn}>
           <Text style={formStyles.primaryBtnText}>Save budget limit</Text>
         </TouchableOpacity>
@@ -410,13 +420,13 @@ const styles = StyleSheet.create({
   kpiLabel: { fontSize: 10.5, color: Colors.peachText },
   kpiVal: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
   body: { padding: 16, gap: 14 },
-  segment: { flexDirection: 'row', backgroundColor: '#ECEEF6', borderRadius: 999, padding: 4 },
+  segment: { flexDirection: 'row', backgroundColor: '#EFEAE2', borderRadius: 999, padding: 4 },
   segBtn: { flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center' },
   segBtnActive: { backgroundColor: '#FFFFFF' },
-  segText: { fontSize: 12, fontWeight: '600', color: '#66697B' },
-  segTextActive: { color: '#171821', fontWeight: '700' },
+  segText: { fontSize: 12, fontWeight: '600', color: Colors.muted },
+  segTextActive: { color: Colors.ink, fontWeight: '700' },
   card: { backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 1, borderColor: '#EBE4DB', padding: 16 },
-  cardTitle: { fontSize: 14.5, fontWeight: '800', color: '#171821' },
+  cardTitle: { fontSize: 14.5, fontWeight: '800', color: Colors.ink },
   sectionTitle: { fontSize: 15, fontWeight: '800', color: '#292522' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mutedSmall: { fontSize: 11, color: '#7A7169' },
@@ -424,7 +434,7 @@ const styles = StyleSheet.create({
   bubble: { alignItems: 'center', justifyContent: 'center', padding: 8 },
   bubbleCat: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },
   bubbleAmt: { fontSize: 13.5, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
-  barTrack: { height: 38, borderRadius: 999, backgroundColor: '#F1F2F8', overflow: 'hidden', justifyContent: 'center' },
+  barTrack: { height: 38, borderRadius: 999, backgroundColor: Colors.surfaceWarm, overflow: 'hidden', justifyContent: 'center' },
   barFill: { height: '100%', borderRadius: 999, justifyContent: 'center', paddingLeft: 14 },
   barLabel: { fontSize: 12, fontWeight: '700' },
   barVal: { position: 'absolute', right: 14, fontSize: 12.5, fontWeight: '800' },

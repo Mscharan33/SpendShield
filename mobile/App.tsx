@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Account,
   AppState,
@@ -18,7 +18,12 @@ import {
 } from './src/types';
 import { createEmptyState, createSeedState } from './src/data/seed';
 import { loadState, saveState } from './src/lib/storage';
-import { computeLoanSummary, computeSubscriptionSummary } from './src/lib/finance';
+import {
+  computeGoalSaved,
+  computeLoanSummary,
+  computeSubscriptionSummary,
+  rollForwardSubscriptions,
+} from './src/lib/finance';
 import { Colors } from './src/theme';
 import { BottomNav } from './src/components/BottomNav';
 import { QuickAddModal } from './src/components/QuickAddModal';
@@ -32,6 +37,8 @@ import { LeaksScreen } from './src/screens/LeaksScreen';
 import { GullakScreen } from './src/screens/GullakScreen';
 import { AlertsScreen } from './src/screens/AlertsScreen';
 import { LendScreen } from './src/screens/LendScreen';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { ToastContext } from './src/components/ui';
 
 function SpendShieldApp() {
   const [state, setState] = useState<AppState | null>(null);
@@ -50,15 +57,37 @@ function SpendShieldApp() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastOpacity = useRef(new Animated.Value(0)).current;
 
+  const insets = useSafeAreaInsets();
+  const canSave = useRef(true);
+
   useEffect(() => {
-    loadState().then((loaded) => setState(loaded));
+    loadState().then((result) => {
+      canSave.current = result.canSave;
+      setState(result.state);
+      if (!result.state.profile.hasCompletedOnboarding) setOnboardingOpen(true);
+      if (result.warning) showToast(result.warning);
+    });
+    return () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
   }, []);
 
   useEffect(() => {
-    if (state) {
-      saveState(state);
-    }
+    if (!state || !canSave.current) return;
+    saveState(state).then((ok) => {
+      if (!ok) showToast('Could not save your changes. Free up storage and try again.');
+    });
   }, [state]);
+
+  // Android back button returns to Home before leaving the app.
+  useEffect(() => {
+    if (activeTab === 'home') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setActiveTab('home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [activeTab]);
 
   function showToast(message: string) {
     setToast(message);
@@ -68,7 +97,7 @@ function SpendShieldApp() {
       Animated.timing(toastOpacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => {
         setToast(null);
       });
-    }, 2600);
+    }, Math.max(2600, message.length * 60));
   }
 
   const subSummary = useMemo(
@@ -168,27 +197,42 @@ function SpendShieldApp() {
     );
   }
 
-  function handleAddContribution(goalId: string, contribution: GoalContribution) {
+  /** Returns true when this contribution completes the goal. */
+  function handleAddContribution(goalId: string, contribution: GoalContribution): boolean {
+    const goal = state?.goals.find((g) => g.id === goalId);
+    const completes =
+      goal !== undefined &&
+      goal.status !== 'completed' &&
+      computeGoalSaved(goal) + contribution.amount >= goal.targetAmount;
     setState((prev) =>
       prev
         ? {
             ...prev,
             goals: prev.goals.map((g) =>
-              g.id === goalId ? { ...g, contributions: [...g.contributions, contribution] } : g
+              g.id === goalId
+                ? {
+                    ...g,
+                    status: completes ? ('completed' as const) : g.status,
+                    contributions: [...g.contributions, contribution],
+                  }
+                : g
             ),
           }
         : prev
     );
+    return Boolean(completes);
   }
 
   function handleAddSubscription(sub: Subscription) {
-    setState((prev) => (prev ? { ...prev, subscriptions: [sub, ...prev.subscriptions] } : prev));
+    const [next] = rollForwardSubscriptions([sub]);
+    setState((prev) => (prev ? { ...prev, subscriptions: [next, ...prev.subscriptions] } : prev));
   }
 
   function handleUpdateSubscription(sub: Subscription) {
+    const [next] = rollForwardSubscriptions([sub]);
     setState((prev) =>
       prev
-        ? { ...prev, subscriptions: prev.subscriptions.map((s) => (s.id === sub.id ? sub : s)) }
+        ? { ...prev, subscriptions: prev.subscriptions.map((s) => (s.id === sub.id ? next : s)) }
         : prev
     );
   }
@@ -226,6 +270,7 @@ function SpendShieldApp() {
   }
 
   return (
+    <ToastContext.Provider value={toast}>
     <View style={styles.root}>
       <StatusBar style="light" />
 
@@ -248,8 +293,12 @@ function SpendShieldApp() {
             setQuickAddOpen(true);
           }}
           onQuickDropGullak={(goalId, contribution, goalName) => {
-            handleAddContribution(goalId, contribution);
-            showToast(`Dropped ₹${contribution.amount} into ${goalName} Gullak!`);
+            const completed = handleAddContribution(goalId, contribution);
+            showToast(
+              completed
+                ? `${goalName} goal reached! 🎉`
+                : `Dropped ₹${contribution.amount} into ${goalName} Gullak!`
+            );
           }}
         />
       )}
@@ -344,10 +393,12 @@ function SpendShieldApp() {
         onUpdateProfile={handleUpdateProfile}
         onOpenAccounts={() => setAccountsOpen(true)}
         onLoadEmptyState={() => {
+          canSave.current = true;
           setState(createEmptyState(state.profile.name, state.profile.persona));
           showToast('Cleared to empty state');
         }}
         onResetDemoData={() => {
+          canSave.current = true;
           setState(createSeedState());
           showToast('Restored realistic sample data');
         }}
@@ -356,7 +407,14 @@ function SpendShieldApp() {
 
       <OnboardingOverlay
         open={onboardingOpen}
-        onFinish={() => setOnboardingOpen(false)}
+        onFinish={() => {
+          setOnboardingOpen(false);
+          setState((prev) =>
+            prev
+              ? { ...prev, profile: { ...prev.profile, hasCompletedOnboarding: true } }
+              : prev
+          );
+        }}
       />
 
       <SarvamCoachModal
@@ -368,18 +426,25 @@ function SpendShieldApp() {
       />
 
       {toast && (
-        <Animated.View pointerEvents="none" style={[styles.toast, { opacity: toastOpacity }]}>
+        <Animated.View
+          pointerEvents="none"
+          accessibilityLiveRegion="polite"
+          style={[styles.toast, { opacity: toastOpacity, bottom: 88 + insets.bottom }]}
+        >
           <Text style={styles.toastText}>{toast}</Text>
         </Animated.View>
       )}
     </View>
+    </ToastContext.Provider>
   );
 }
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <SpendShieldApp />
+      <ErrorBoundary>
+        <SpendShieldApp />
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }
@@ -403,8 +468,8 @@ const styles = StyleSheet.create({
   },
   toast: {
     position: 'absolute',
-    bottom: 96,
     alignSelf: 'center',
+    maxWidth: '90%',
     backgroundColor: '#292522',
     borderRadius: 999,
     paddingHorizontal: 18,
@@ -414,5 +479,6 @@ const styles = StyleSheet.create({
     color: Colors.cream,
     fontSize: 12.5,
     fontWeight: '700',
+    textAlign: 'center',
   },
 });
