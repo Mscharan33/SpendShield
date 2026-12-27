@@ -8,8 +8,6 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppState, CategoryBudget, ExpenseCategory, Transaction } from '../types';
 import {
   computeBudgetAlerts,
@@ -21,9 +19,9 @@ import {
   computeUnusualIncreases,
 } from '../lib/finance';
 import { currentMonthKey, formatCompactINR, formatINR, formatShortDate } from '../lib/format';
-import { BUBBLE_COLORS, Colors, Shadows } from '../theme';
+import { Colors, Shadows } from '../theme';
 import { MerchantBadge } from '../components/MerchantBadge';
-import { EmptyState, FormError, PillProgressBar, SheetModal, formStyles } from '../components/ui';
+import { EmptyState, FormError, PillProgressBar, SheetModal, formStyles, ScreenHeader } from '../components/ui';
 import { parseAmount } from '../lib/validate';
 
 interface LeaksScreenProps {
@@ -39,7 +37,6 @@ export function LeaksScreen({
   onEditTransaction,
   onSaveBudget,
 }: LeaksScreenProps) {
-  const insets = useSafeAreaInsets();
   const [subView, setSubView] = useState<'patterns' | 'apps' | 'ledger'>('patterns');
   const [searchQuery, setSearchQuery] = useState('');
   const [necessityFilter, setNecessityFilter] = useState<'all' | 'discretionary' | 'essential'>('all');
@@ -63,8 +60,7 @@ export function LeaksScreen({
     [smallLeaks]
   );
   const maxMonthlyExpense = useMemo(() => Math.max(1, ...monthlySeries.map((m) => m.expenses)), [monthlySeries]);
-  const bubbleCats = categories.slice(0, 4);
-  const maxBubble = Math.max(1, ...bubbleCats.map((c) => c.amount));
+  const maxCategory = Math.max(1, ...categories.map((c) => c.amount));
 
   const filteredTx = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -99,24 +95,17 @@ export function LeaksScreen({
       contentContainerStyle={{ paddingBottom: 112 }}
       showsVerticalScrollIndicator={false}
     >
-      <LinearGradient
-        colors={[Colors.terracottaDeep, Colors.terracottaMid, Colors.terracottaBright]}
-        style={[styles.hero, Shadows.hero, { paddingTop: Math.max(20, insets.top + 10) }]}
-      >
-        <Text style={styles.eyebrow}>SPENDING INTELLIGENCE</Text>
-        <Text style={styles.heroTitle}>Money Leaks</Text>
-        <Text style={styles.heroSub}>Spotting repeat small habits while protecting essential bills.</Text>
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiBox}>
-            <Text style={styles.kpiLabel}>Discretionary</Text>
-            <Text style={styles.kpiVal}>{formatINR(monthly.discretionaryExpenses)}</Text>
-          </View>
-          <View style={styles.kpiBox}>
-            <Text style={styles.kpiLabel}>Can Save / Mo</Text>
-            <Text style={[styles.kpiVal, { color: Colors.gold }]}>{formatINR(potentialMonthlySave)}</Text>
-          </View>
+      <ScreenHeader title="Spending leaks" subtitle="Small repeat spends that add up" />
+      <View style={styles.statsCard}>
+        <View style={[styles.statCol]}>
+          <Text style={styles.statLabel}>Non-essential this month</Text>
+          <Text style={styles.statValue}>{formatINR(monthly.discretionaryExpenses)}</Text>
         </View>
-      </LinearGradient>
+        <View style={[styles.statCol, styles.statDivider]}>
+          <Text style={styles.statLabel}>You could save</Text>
+          <Text style={styles.statValue}>{formatINR(potentialMonthlySave)}</Text>
+        </View>
+      </View>
 
       <View style={styles.body}>
         <View style={styles.segment}>
@@ -137,63 +126,47 @@ export function LeaksScreen({
 
         {subView === 'patterns' && (
           <View style={{ gap: 14 }}>
-            {/* Weighted Bubbles */}
-            {bubbleCats.length > 0 && (
-              <View style={[styles.card, Shadows.card]}>
-                <View style={styles.rowBetween}>
-                  <Text style={styles.cardTitle}>Where money is going</Text>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: Colors.terracottaDark }}>Tap to filter</Text>
-                </View>
-                <View style={styles.bubbleWrap}>
-                  {bubbleCats.map((cat, idx) => {
-                    const size = Math.round(74 + (cat.amount / maxBubble) * 34);
-                    return (
-                      <TouchableOpacity
-                        key={cat.category}
-                        onPress={() => {
-                          setSelectedCategory(cat.category);
-                          setSubView('ledger');
-                        }}
-                        style={[
-                          styles.bubble,
-                          { width: size, height: size, borderRadius: size / 2, backgroundColor: BUBBLE_COLORS[idx % BUBBLE_COLORS.length] },
-                        ]}
-                      >
-                        <Text style={styles.bubbleCat} numberOfLines={1}>{cat.category.split(' ')[0]}</Text>
-                        <Text style={styles.bubbleAmt}>{formatCompactINR(cat.amount)}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+            {categories.length > 0 && (
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Where money is going</Text>
+                {categories.slice(0, 5).map((cat) => (
+                  <TouchableOpacity
+                    key={cat.category}
+                    onPress={() => {
+                      setSelectedCategory(cat.category);
+                      setSubView('ledger');
+                    }}
+                    style={styles.catRow}
+                  >
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.catName}>{cat.category}</Text>
+                      <Text style={styles.catAmt}>{formatINR(cat.amount)}</Text>
+                    </View>
+                    <PillProgressBar percent={(cat.amount / maxCategory) * 100} height={4} />
+                  </TouchableOpacity>
+                ))}
               </View>
             )}
 
-            {/* Monthly Pill Bars */}
-            <View style={[styles.card, Shadows.card]}>
+            <View style={styles.card}>
               <View style={styles.rowBetween}>
-                <Text style={styles.cardTitle}>Monthly spend pattern</Text>
+                <Text style={styles.cardTitle}>Monthly spend</Text>
                 <Text style={styles.mutedSmall}>Last 4 months</Text>
               </View>
-              <View style={{ gap: 10, marginTop: 10 }}>
-                {[...monthlySeries].reverse().map((m, idx) => {
-                  const pct = Math.max(24, Math.round((m.expenses / maxMonthlyExpense) * 100));
-                  const isLatest = idx === 0;
-                  return (
-                    <View key={m.monthKey} style={styles.barTrack}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          { width: `${Math.min(pct, isLatest ? 100 : 72)}%`, backgroundColor: isLatest ? Colors.terracotta : '#F2DDD0' },
-                        ]}
-                      >
-                        <Text style={[styles.barLabel, { color: isLatest ? '#FFFFFF' : Colors.ink }]}>{m.label}</Text>
-                      </View>
-                      <Text style={[styles.barVal, { color: isLatest && pct >= 85 ? '#FFFFFF' : Colors.ink }]}>
-                        {formatINR(m.expenses)}
-                      </Text>
-                    </View>
-                  );
-                })}
+              <View style={styles.columns}>
+                {monthlySeries.map((m, idx) => (
+                  <View key={m.monthKey} style={styles.column}>
+                    <Text style={styles.columnVal}>{formatCompactINR(m.expenses)}</Text>
+                    <View
+                      style={[
+                        styles.columnBar,
+                        { height: Math.max(4, Math.round((m.expenses / maxMonthlyExpense) * 96)) },
+                        idx === monthlySeries.length - 1 && { backgroundColor: Colors.terracotta },
+                      ]}
+                    />
+                    <Text style={styles.mutedSmall}>{m.label}</Text>
+                  </View>
+                ))}
               </View>
             </View>
 
@@ -209,8 +182,8 @@ export function LeaksScreen({
                       <Text style={styles.listTitle}>{g.merchant}</Text>
                       <Text style={styles.mutedSmall}>{g.count} small orders · Avg {formatINR(g.avg)}</Text>
                     </View>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#C65D35' }}>{formatINR(g.total)}</Text>
-                    <Ionicons name="chevron-forward" size={16} color="#968C83" />
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: Colors.ink }}>{formatINR(g.total)}</Text>
+                    <Ionicons name="chevron-forward" size={16} color="#8E9299" />
                   </TouchableOpacity>
                 ))
               ) : (
@@ -233,7 +206,7 @@ export function LeaksScreen({
                       <Text style={styles.mutedSmall}>{formatINR(sp.prev)} → {formatINR(sp.amount)}</Text>
                     </View>
                     <View style={styles.spikePill}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>+{sp.pct}%</Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>+{sp.pct}%</Text>
                     </View>
                   </View>
                 ))}
@@ -269,8 +242,8 @@ export function LeaksScreen({
                         <Text
                           style={{
                             fontSize: 10.5,
-                            fontWeight: '800',
-                            color: b.status === 'exceeded' ? '#FFFFFF' : b.status === 'warning' ? '#292522' : Colors.sage,
+                            fontWeight: '700',
+                            color: b.status === 'exceeded' ? '#FFFFFF' : b.status === 'warning' ? '#17191C' : Colors.sage,
                           }}
                         >
                           {b.pct}% spent
@@ -283,7 +256,7 @@ export function LeaksScreen({
                           styles.miniStat,
                           over > 0
                             ? { backgroundColor: '#FCECE9', borderColor: Colors.roseDark }
-                            : { backgroundColor: '#FFFDF9', borderColor: '#D8A64E' },
+                            : { backgroundColor: '#F7F7F5', borderColor: '#D8A64E' },
                         ]}
                       >
                         <Text style={styles.mutedSmall}>{over > 0 ? 'Over budget' : 'Left this month'}</Text>
@@ -323,7 +296,7 @@ export function LeaksScreen({
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={styles.listTitle}>{formatINR(m.amount)}</Text>
                   {m.deltaPercent !== null && (
-                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: m.deltaPercent > 0 ? '#C65D35' : Colors.sage }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: m.deltaPercent > 0 ? '#B4532F' : Colors.sage }}>
                       {m.deltaPercent > 0 ? '+' : ''}{m.deltaPercent}% MoM
                     </Text>
                   )}
@@ -336,11 +309,11 @@ export function LeaksScreen({
         {subView === 'ledger' && (
           <View style={{ gap: 10 }}>
             <View style={styles.searchBox}>
-              <Ionicons name="search-outline" size={16} color="#968C83" />
+              <Ionicons name="search-outline" size={16} color="#8E9299" />
               <TextInput
                 style={styles.searchInput}
                 placeholder="Search merchant or category…"
-                placeholderTextColor="#968C83"
+                placeholderTextColor="#8E9299"
                 value={searchQuery}
                 onChangeText={setSearchQuery}
               />
@@ -378,8 +351,8 @@ export function LeaksScreen({
                 <Text
                   style={{
                     fontSize: 13.5,
-                    fontWeight: '800',
-                    color: tx.type === 'income' ? Colors.sage : tx.type === 'transfer' ? '#7A7169' : '#C65D35',
+                    fontWeight: '700',
+                    color: tx.type === 'income' ? Colors.sage : tx.type === 'transfer' ? Colors.muted : Colors.ink,
                   }}
                 >
                   {tx.type === 'income' ? '+' : tx.type === 'transfer' ? '' : '-'}{formatINR(tx.amount)}
@@ -410,34 +383,46 @@ export function LeaksScreen({
 }
 
 const styles = StyleSheet.create({
+  statsCard: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 16 },
+  statCol: { flex: 1, paddingHorizontal: 16 },
+  statDivider: { borderLeftWidth: 1, borderLeftColor: Colors.border },
+  statLabel: { fontSize: 12, color: Colors.muted },
+  statValue: { fontSize: 20, fontWeight: '700', color: Colors.ink, marginTop: 4 },
+  catRow: { gap: 6, paddingTop: 14 },
+  catName: { fontSize: 13, color: Colors.inkSecondary },
+  catAmt: { fontSize: 13, fontWeight: '600', color: Colors.ink },
+  columns: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 16 },
+  column: { flex: 1, alignItems: 'center', gap: 6 },
+  columnVal: { fontSize: 11.5, fontWeight: '600', color: Colors.ink },
+  columnBar: { width: 28, borderRadius: 4, backgroundColor: '#E4E4E0' },
   screen: { flex: 1, backgroundColor: Colors.canvas },
   hero: { paddingHorizontal: 16, paddingBottom: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  eyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7, color: Colors.peachText },
-  heroTitle: { fontSize: 23, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  eyebrow: { fontSize: 10.5, fontWeight: '700', color: Colors.peachText },
+  heroTitle: { fontSize: 23, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   heroSub: { fontSize: 12, color: Colors.peachText, marginTop: 4 },
   kpiRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   kpiBox: { flex: 1, backgroundColor: 'rgba(0,0,0,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', borderRadius: 16, padding: 12 },
   kpiLabel: { fontSize: 10.5, color: Colors.peachText },
-  kpiVal: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  kpiVal: { fontSize: 18, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   body: { padding: 16, gap: 14 },
-  segment: { flexDirection: 'row', backgroundColor: '#EFEAE2', borderRadius: 999, padding: 4 },
+  segment: { flexDirection: 'row', backgroundColor: '#EEEEEB', borderRadius: 999, padding: 4 },
   segBtn: { flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center' },
   segBtnActive: { backgroundColor: '#FFFFFF' },
   segText: { fontSize: 12, fontWeight: '600', color: Colors.muted },
   segTextActive: { color: Colors.ink, fontWeight: '700' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 1, borderColor: '#EBE4DB', padding: 16 },
-  cardTitle: { fontSize: 14.5, fontWeight: '800', color: Colors.ink },
-  sectionTitle: { fontSize: 15, fontWeight: '800', color: '#292522' },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E7E7E4', padding: 16 },
+  cardTitle: { fontSize: 14.5, fontWeight: '700', color: Colors.ink },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: '#17191C' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  mutedSmall: { fontSize: 11, color: '#7A7169' },
+  mutedSmall: { fontSize: 11, color: '#6B6F76' },
   bubbleWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 12, paddingVertical: 12 },
   bubble: { alignItems: 'center', justifyContent: 'center', padding: 8 },
   bubbleCat: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },
-  bubbleAmt: { fontSize: 13.5, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  bubbleAmt: { fontSize: 13.5, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   barTrack: { height: 38, borderRadius: 999, backgroundColor: Colors.surfaceWarm, overflow: 'hidden', justifyContent: 'center' },
   barFill: { height: '100%', borderRadius: 999, justifyContent: 'center', paddingLeft: 14 },
   barLabel: { fontSize: 12, fontWeight: '700' },
-  barVal: { position: 'absolute', right: 14, fontSize: 12.5, fontWeight: '800' },
+  barVal: { position: 'absolute', right: 14, fontSize: 12.5, fontWeight: '700' },
   listCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -445,20 +430,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#EBE4DB',
+    borderColor: '#E7E7E4',
     padding: 12,
   },
-  listTitle: { fontSize: 13.5, fontWeight: '700', color: '#292522' },
+  listTitle: { fontSize: 13.5, fontWeight: '700', color: '#17191C' },
   cleanBanner: { backgroundColor: Colors.sageSoft, borderRadius: 16, padding: 14 },
-  spikeCard: { backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#EAD9B0', borderRadius: 20, padding: 14, gap: 8 },
+  spikeCard: { backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#EAD9B0', borderRadius: 14, padding: 14, gap: 8 },
   spikeRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 14, padding: 11 },
-  spikePill: { backgroundColor: '#C65D35', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  spikePill: { backgroundColor: '#B4532F', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   statusPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   miniStat: { flex: 1, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 10, paddingVertical: 8 },
-  miniStatVal: { fontSize: 15, fontWeight: '800', color: '#292522', marginTop: 2 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6DDD2', borderRadius: 999, paddingHorizontal: 14 },
-  searchInput: { flex: 1, paddingVertical: 10, fontSize: 13, color: '#292522' },
+  miniStatVal: { fontSize: 15, fontWeight: '700', color: '#17191C', marginTop: 2 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E7E4', borderRadius: 999, paddingHorizontal: 14 },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 13, color: '#17191C' },
   filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: Colors.surfacePill },
-  filterPillActive: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#292522' },
-  filterPillText: { fontSize: 11.5, fontWeight: '700', color: '#5A524B' },
+  filterPillActive: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#17191C' },
+  filterPillText: { fontSize: 11.5, fontWeight: '700', color: '#4A4E55' },
 });

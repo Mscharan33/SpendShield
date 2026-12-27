@@ -215,9 +215,9 @@ export function QuickAddModal({
       {!editingTx && (
         <View style={styles.aiBox}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 }}>
-            <Ionicons name="sparkles" size={13} color={Colors.terracotta} />
-            <Text style={{ fontSize: 11, fontWeight: '800', color: Colors.terracottaDark, flex: 1 }}>
-              Smart Fill with Sarvam 105B (English / Hinglish)
+            <Ionicons name="create-outline" size={13} color={Colors.terracotta} />
+            <Text style={{ fontSize: 11, fontWeight: '700', color: Colors.terracottaDark, flex: 1 }}>
+              Smart Fill · type it the way you say it
             </Text>
           </View>
           {!sarvamReady && (
@@ -242,7 +242,7 @@ export function QuickAddModal({
               {aiParsing ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
-                <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>Fill</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' }}>Fill</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -272,7 +272,7 @@ export function QuickAddModal({
       <View>
         <Text style={formStyles.label}>Amount (₹)</Text>
         <TextInput
-          style={[formStyles.input, { fontSize: 22, fontWeight: '800' }]}
+          style={[formStyles.input, { fontSize: 22, fontWeight: '700' }]}
           keyboardType="numeric"
           placeholder="0"
           value={amount}
@@ -409,7 +409,7 @@ export function QuickAddModal({
           <Switch
             value={isNecessary}
             onValueChange={setIsNecessary}
-            trackColor={{ false: '#CBD5E1', true: '#6EE7B7' }}
+            trackColor={{ false: '#D9D9D5', true: '#6EE7B7' }}
             thumbColor={isNecessary ? Colors.emerald : '#FFFFFF'}
           />
         </View>
@@ -451,7 +451,7 @@ export function QuickAddModal({
 const styles = StyleSheet.create({
   segment: {
     flexDirection: 'row',
-    backgroundColor: '#EFEAE2',
+    backgroundColor: '#EEEEEB',
     borderRadius: 999,
     padding: 4,
     gap: 4,
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#475569',
+    color: '#4A4E55',
   },
   pillTextActive: {
     color: '#FFFFFF',

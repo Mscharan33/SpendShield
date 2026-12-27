@@ -69,7 +69,7 @@ export function MerchantDetailModal({
             {history.map((tx, idx) => (
               <View
                 key={tx.id}
-                style={[styles.row, idx > 0 && { borderTopWidth: 1, borderTopColor: '#F1EAE1' }]}
+                style={[styles.row, idx > 0 && { borderTopWidth: 1, borderTopColor: '#EFEFEC' }]}
               >
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle} numberOfLines={1}>
@@ -120,13 +120,13 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   statLabel: { fontSize: 10.5, color: Colors.muted },
-  statVal: { fontSize: 15, fontWeight: '800', color: Colors.ink, marginTop: 2 },
+  statVal: { fontSize: 15, fontWeight: '700', color: Colors.ink, marginTop: 2 },
   hint: { fontSize: 12, color: Colors.muted, lineHeight: 17 },
   list: {
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E8E1D9',
+    borderColor: '#E7E7E4',
     overflow: 'hidden',
   },
   row: {
@@ -144,5 +144,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  rowAmt: { fontSize: 13.5, fontWeight: '800', color: Colors.ink },
+  rowAmt: { fontSize: 13.5, fontWeight: '700', color: Colors.ink },
 });

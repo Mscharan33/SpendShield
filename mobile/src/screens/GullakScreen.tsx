@@ -11,8 +11,6 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppState, GoalContribution, GoalStatus, SavingsGoal } from '../types';
 import { computeGoalSaved, computeGullakSummary } from '../lib/finance';
 import {
@@ -37,6 +35,7 @@ import {
   PillProgressBar,
   SheetModal,
   formStyles,
+  ScreenHeader,
 } from '../components/ui';
 import { confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
@@ -72,7 +71,6 @@ export function GullakScreen({
   onAddContribution,
   onToast,
 }: GullakScreenProps) {
-  const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<'all' | GoalStatus>('all');
   const [goalSheetOpen, setGoalSheetOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
@@ -213,48 +211,31 @@ export function GullakScreen({
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 112 }} showsVerticalScrollIndicator={false}>
-      <LinearGradient
-        colors={[Colors.terracottaDeep, Colors.terracottaMid, Colors.terracottaBright]}
-        style={[styles.hero, Shadows.hero, { paddingTop: Math.max(20, insets.top + 10) }]}
-      >
-        <View style={styles.rowBetween}>
-          <View>
-            <Text style={styles.eyebrow}>GOAL-BASED SAVINGS</Text>
-            <Text style={styles.heroTitle}>My Digital Gullaks</Text>
-          </View>
-          <TouchableOpacity onPress={openNewGoal} style={styles.newBtn}>
-            <Ionicons name="add" size={15} color="#FFFFFF" />
-            <Text style={styles.newBtnText}>New goal</Text>
-          </TouchableOpacity>
+      <ScreenHeader
+        title="Gullak"
+        subtitle={`${summary.activeCount} active goals`}
+        actionLabel="New goal"
+        onAction={openNewGoal}
+      />
+      <View style={styles.totalCard}>
+        <View style={styles.potBox}>
+          <Animated.View
+            pointerEvents="none"
+            style={{ position: 'absolute', top: 0, zIndex: 5, opacity: coinOpacity, transform: [{ translateY: coinY }] }}
+          >
+            <GoldCoinIcon size={24} />
+          </Animated.View>
+          <Image source={require('../../assets/gullak-hero.jpg')} style={styles.potImg} resizeMode="contain" />
         </View>
-
-        <View style={styles.heroPotCard}>
-          <View style={styles.potBox}>
-            <Animated.View
-              pointerEvents="none"
-              style={{ position: 'absolute', top: 0, zIndex: 5, opacity: coinOpacity, transform: [{ translateY: coinY }] }}
-            >
-              <GoldCoinIcon size={24} />
-            </Animated.View>
-            <Image source={require('../../assets/gullak-hero.jpg')} style={styles.potImg} resizeMode="contain" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 10.5, color: '#FFEDD5' }}>
-              Total Saved ({summary.activeCount} active goals)
-            </Text>
-            <Text style={{ fontSize: 25, fontWeight: '800', color: '#FFFFFF', marginTop: 2 }}>
-              {formatINR(summary.totalSaved)}
-            </Text>
-            <View style={{ marginTop: 8, gap: 4 }}>
-              <PillProgressBar percent={summary.progressPct} color={Colors.gold} trackColor="rgba(255,255,255,0.22)" height={8} />
-              <View style={styles.rowBetween}>
-                <Text style={{ fontSize: 10, fontWeight: '700', color: '#FFFFFF' }}>{summary.progressPct}% overall</Text>
-                <Text style={{ fontSize: 10, color: '#FFEDD5' }}>{formatINR(summary.remaining)} left</Text>
-              </View>
-            </View>
-          </View>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.mutedSmall}>Total saved</Text>
+          <Text style={styles.totalValue}>{formatINR(summary.totalSaved)}</Text>
+          <PillProgressBar percent={summary.progressPct} height={5} />
+          <Text style={styles.mutedSmall}>
+            {summary.progressPct}% of target · {formatINR(summary.remaining)} to go
+          </Text>
         </View>
-      </LinearGradient>
+      </View>
 
       <View style={styles.body}>
         {/* Growth Sparkline */}
@@ -262,9 +243,9 @@ export function GullakScreen({
           <View style={styles.rowBetween}>
             <View>
               <Text style={styles.mutedSmall}>Savings growth</Text>
-              <Text style={{ fontSize: 21, fontWeight: '800', color: Colors.sage, marginTop: 2 }}>
+              <Text style={{ fontSize: 21, fontWeight: '700', color: Colors.sage, marginTop: 2 }}>
                 +{formatINR(summary.monthlyContributions)}{' '}
-                <Text style={{ fontSize: 11.5, fontWeight: '500', color: '#8C8279' }}>this month</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '500', color: '#6B6F76' }}>this month</Text>
               </Text>
             </View>
             <View style={styles.activeBadge}>
@@ -321,14 +302,14 @@ export function GullakScreen({
                       styles.goalIcon,
                       {
                         backgroundColor:
-                          goal.status === 'completed' ? Colors.sageSoft : goal.status === 'paused' ? Colors.surfacePill : '#F7E8DE',
+                          goal.status === 'completed' ? Colors.sageSoft : goal.status === 'paused' ? Colors.surfacePill : '#F6E9E3',
                       },
                     ]}
                   >
                     <Ionicons
                       name={getGoalIcon(goal.category)}
                       size={18}
-                      color={goal.status === 'completed' ? Colors.sage : goal.status === 'paused' ? '#7A7169' : '#9E4529'}
+                      color={goal.status === 'completed' ? Colors.sage : goal.status === 'paused' ? '#6B6F76' : '#964325'}
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -339,17 +320,17 @@ export function GullakScreen({
                 <View
                   style={[
                     styles.statusPill,
-                    { backgroundColor: goal.status === 'completed' ? Colors.sageLight : goal.status === 'paused' ? '#EAE3DA' : '#C65D35' },
+                    { backgroundColor: goal.status === 'completed' ? Colors.sageLight : goal.status === 'paused' ? '#E7E7E4' : Colors.ink },
                   ]}
                 >
-                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: goal.status === 'paused' ? '#5A524B' : '#FFFFFF' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: goal.status === 'paused' ? '#4A4E55' : '#FFFFFF' }}>
                     {goal.status === 'completed' ? 'Completed' : goal.status === 'paused' ? 'Paused' : `${daysLeft}d · ${pct}%`}
                   </Text>
                 </View>
               </View>
 
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                <View style={[styles.statBox, goal.status === 'completed' ? { backgroundColor: Colors.sageSoft, borderColor: 'transparent' } : { borderColor: '#D8A64E' }]}>
+                <View style={[styles.statBox, goal.status === 'completed' ? { backgroundColor: Colors.sageSoft, borderColor: 'transparent' } : { backgroundColor: Colors.surfaceMuted, borderColor: 'transparent' }]}>
                   <Text style={styles.mutedSmall}>{rem > 0 ? 'Left to reach' : 'Target met'}</Text>
                   <Text style={styles.statNum}>{formatINR(rem > 0 ? rem : saved)}</Text>
                 </View>
@@ -357,7 +338,7 @@ export function GullakScreen({
                   <Text style={styles.mutedSmall}>Saved / goal</Text>
                   <Text style={styles.statNum}>
                     {formatINR(saved)}{' '}
-                    <Text style={{ fontSize: 10, color: '#8C8279', fontWeight: '500' }}>of {formatCompactINR(goal.targetAmount)}</Text>
+                    <Text style={{ fontSize: 10, color: '#6B6F76', fontWeight: '500' }}>of {formatCompactINR(goal.targetAmount)}</Text>
                   </Text>
                 </View>
               </View>
@@ -365,7 +346,7 @@ export function GullakScreen({
               <View style={{ marginVertical: 12 }}>
                 <PillProgressBar
                   percent={pct}
-                  color={goal.status === 'completed' ? Colors.sageLight : goal.status === 'paused' ? '#A59A8F' : '#C65D35'}
+                  color={goal.status === 'completed' ? Colors.sageLight : goal.status === 'paused' ? '#A59A8F' : '#B4532F'}
                   height={11}
                 />
               </View>
@@ -394,7 +375,7 @@ export function GullakScreen({
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${goal.name}`}
                 >
-                  <Ionicons name="pencil-outline" size={14} color="#5A524B" />
+                  <Ionicons name="pencil-outline" size={14} color="#4A4E55" />
                 </TouchableOpacity>
                 {goal.status !== 'completed' && (
                   <TouchableOpacity
@@ -411,7 +392,7 @@ export function GullakScreen({
                     <Ionicons
                       name={goal.status === 'paused' ? 'play-outline' : 'pause-outline'}
                       size={14}
-                      color="#5A524B"
+                      color="#4A4E55"
                     />
                   </TouchableOpacity>
                 )}
@@ -487,7 +468,7 @@ export function GullakScreen({
             <TouchableOpacity
               key={amt}
               onPress={() => setDepAmount(String(amt))}
-              style={[styles.amtPill, depAmount === String(amt) && { backgroundColor: '#292522' }]}
+              style={[styles.amtPill, depAmount === String(amt) && { backgroundColor: '#17191C' }]}
             >
               <Text style={[styles.filterText, depAmount === String(amt) && { color: '#FFFFFF' }]}>+₹{amt}</Text>
             </TouchableOpacity>
@@ -521,7 +502,7 @@ export function GullakScreen({
                 <Text style={styles.goalTitle}>{c.note || 'Gullak drop'}</Text>
                 <Text style={styles.mutedSmall}>{formatShortDate(c.date)}</Text>
               </View>
-              <Text style={{ fontSize: 14, fontWeight: '800', color: Colors.sage }}>+{formatINR(c.amount)}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: Colors.sage }}>+{formatINR(c.amount)}</Text>
             </View>
           ))
         ) : (
@@ -546,30 +527,32 @@ export function GullakScreen({
 }
 
 const styles = StyleSheet.create({
+  totalCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 16 },
+  totalValue: { fontSize: 24, fontWeight: '700', color: Colors.ink },
   screen: { flex: 1, backgroundColor: Colors.canvas },
   hero: { paddingHorizontal: 16, paddingBottom: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  eyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7, color: '#FED7AA' },
-  heroTitle: { fontSize: 23, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  eyebrow: { fontSize: 10.5, fontWeight: '700', color: '#FED7AA' },
+  heroTitle: { fontSize: 23, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   newBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   newBtnText: { fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' },
-  heroPotCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 14, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', borderRadius: 20, padding: 14 },
+  heroPotCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 14, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', borderRadius: 14, padding: 14 },
   potBox: { width: 76, height: 76, borderRadius: 16, backgroundColor: Colors.cream, alignItems: 'center', justifyContent: 'center' },
   potImg: { width: 70, height: 70, borderRadius: 14 },
   body: { padding: 16, gap: 14 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 24, borderWidth: 1, borderColor: '#EBE4DB', padding: 16 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 24, borderWidth: 1, borderColor: '#E7E7E4', padding: 16 },
   activeBadge: { backgroundColor: Colors.sageSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   filterPill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: Colors.borderLight },
-  filterPillActive: { backgroundColor: Colors.terracotta },
-  filterText: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  filterPillActive: { backgroundColor: Colors.ink },
+  filterText: { fontSize: 12, fontWeight: '700', color: '#4A4E55' },
   goalIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  goalTitle: { fontSize: 14.5, fontWeight: '800', color: '#292522' },
-  mutedSmall: { fontSize: 11, color: '#7A7169' },
+  goalTitle: { fontSize: 14.5, fontWeight: '700', color: '#17191C' },
+  mutedSmall: { fontSize: 11, color: '#6B6F76' },
   statusPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  statBox: { flex: 1, borderRadius: 13, borderWidth: 1.5, backgroundColor: '#FFFDF9', paddingHorizontal: 12, paddingVertical: 9 },
-  statNum: { fontSize: 15.5, fontWeight: '800', color: '#292522', marginTop: 2 },
+  statBox: { flex: 1, borderRadius: 13, borderWidth: 1.5, backgroundColor: '#F7F7F5', paddingHorizontal: 12, paddingVertical: 9 },
+  statNum: { fontSize: 15.5, fontWeight: '700', color: '#17191C', marginTop: 2 },
   iconCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.surfacePill, alignItems: 'center', justifyContent: 'center' },
   amtPill: { flex: 1, paddingVertical: 9, borderRadius: 999, backgroundColor: Colors.surfacePill, alignItems: 'center' },
   deleteBtn: { width: 48, borderRadius: 16, backgroundColor: '#FCECE9', borderWidth: 1, borderColor: '#E8C8C3', alignItems: 'center', justifyContent: 'center' },
-  histRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1EAE1' },
+  histRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EFEFEC' },
 });

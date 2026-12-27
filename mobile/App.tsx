@@ -272,7 +272,7 @@ function SpendShieldApp() {
   return (
     <ToastContext.Provider value={toast}>
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       {activeTab === 'home' && (
         <HomeScreen
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignSelf: 'center',
     maxWidth: '90%',
-    backgroundColor: '#292522',
+    backgroundColor: '#17191C',
     borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 10,

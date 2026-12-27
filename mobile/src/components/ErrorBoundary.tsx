@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     padding: 32,
     backgroundColor: Colors.canvas,
   },
-  title: { fontSize: 18, fontWeight: '800', color: Colors.ink },
+  title: { fontSize: 18, fontWeight: '700', color: Colors.ink },
   body: { fontSize: 13.5, color: Colors.muted, textAlign: 'center' },
   detail: { fontSize: 11, color: Colors.mutedLight, textAlign: 'center', marginBottom: 8 },
 });

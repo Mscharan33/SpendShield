@@ -193,7 +193,7 @@ export function buildLedgerContext(state: AppState): string {
 }
 
 /**
- * Sarvam 105B (POST /v2/chat/completions) — Personalized Gullak Coach
+ * Sarvam 105B (POST /v1/chat/completions) — Personalized Gullak Coach
  */
 export async function askGullakCoach(
   userQuestion: string,
@@ -216,10 +216,12 @@ export async function askGullakCoach(
 
   const data = await postSarvam<{
     choices?: { message?: { content?: string } }[];
-  }>('/v2/chat/completions', 'Sarvam 105B', {
+  }>('/v1/chat/completions', 'Sarvam 105B', {
     model: 'sarvam-105b',
     temperature: 0.4,
     max_tokens: 600,
+    // Thinking is off: it used the whole token budget and left the reply empty.
+    reasoning_effort: null,
     messages: [
       { role: 'system', content: systemPrompt },
       {
@@ -245,16 +247,18 @@ export interface ParsedExpenseDraft {
 }
 
 /**
- * Sarvam 105B (POST /v2/chat/completions) — Natural-language & Hinglish expense parser
+ * Sarvam 105B (POST /v1/chat/completions) — Natural-language & Hinglish expense parser
  * e.g. "Zomato pe 350 kharch kiye" -> { type: 'expense', amount: 350, merchant: 'Zomato', ... }
  */
 export async function parseNaturalExpense(rawText: string): Promise<ParsedExpenseDraft> {
   const data = await postSarvam<{
     choices?: { message?: { content?: string } }[];
-  }>('/v2/chat/completions', 'Sarvam 105B parse', {
+  }>('/v1/chat/completions', 'Sarvam 105B parse', {
     model: 'sarvam-105b',
     temperature: 0,
     max_tokens: 400,
+    // Thinking is off: it used the whole token budget and left the reply empty.
+    reasoning_effort: null,
     messages: [
       {
         role: 'system',

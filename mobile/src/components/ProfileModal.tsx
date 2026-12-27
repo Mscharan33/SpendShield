@@ -117,7 +117,7 @@ export function ProfileModal({
         }}
         style={formStyles.secondaryBtn}
       >
-        <Ionicons name="sparkles-outline" size={16} color={Colors.terracotta} />
+        <Ionicons name="information-circle-outline" size={16} color={Colors.terracotta} />
         <Text style={formStyles.secondaryBtnText}>Replay welcome tour</Text>
       </TouchableOpacity>
 
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfacePill,
   },
   pillActive: { backgroundColor: Colors.terracotta },
-  pillText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  pillText: { fontSize: 12, fontWeight: '600', color: '#4A4E55' },
   pillTextActive: { color: '#FFFFFF' },
   divider: {
     height: 1,

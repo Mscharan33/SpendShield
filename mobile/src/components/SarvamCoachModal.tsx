@@ -119,8 +119,8 @@ export function SarvamCoachModal({
         <View style={styles.setupBanner}>
           <Ionicons name="key-outline" size={16} color={Colors.goldDark} />
           <Text style={styles.setupText}>
-            Set <Text style={{ fontWeight: '800' }}>EXPO_PUBLIC_SARVAM_API_KEY</Text> in{' '}
-            <Text style={{ fontWeight: '800' }}>mobile/.env</Text> and restart Expo to enable live
+            Set <Text style={{ fontWeight: '700' }}>EXPO_PUBLIC_SARVAM_API_KEY</Text> in{' '}
+            <Text style={{ fontWeight: '700' }}>mobile/.env</Text> and restart Expo to enable live
             Sarvam AI responses.
           </Text>
         </View>
@@ -202,7 +202,7 @@ export function SarvamCoachModal({
         <View style={styles.replyCard}>
           <View style={styles.replyHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-              <Ionicons name="sparkles" size={14} color={Colors.terracotta} />
+              <Ionicons name="chatbubble-ellipses-outline" size={14} color={Colors.terracotta} />
               <Text style={styles.replyTag}>
                 {translating
                   ? `Translating to ${activeLang.label} with Mayura…`
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   langText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#475569',
+    color: '#4A4E55',
   },
   promptChip: {
     paddingHorizontal: 11,
@@ -337,8 +337,7 @@ const styles = StyleSheet.create({
   },
   replyTag: {
     fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.4,
+    fontWeight: '700',
     color: Colors.terracotta,
     textTransform: 'uppercase',
   },

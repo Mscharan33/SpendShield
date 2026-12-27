@@ -54,7 +54,7 @@ SpendShield/
 
 | Sarvam Product | Role in SpendShield | Status |
 | --- | --- | --- |
-| **Sarvam 105B** | Smart expense parser (`QuickAddModal`) & personalized **Gullak Coach** (`SarvamCoachModal`) via `POST /v2/chat/completions` | ✅ Implemented (`mobile/src/lib/sarvam.ts`) |
+| **Sarvam 105B** | Smart expense parser (`QuickAddModal`) & personalized **Gullak Coach** (`SarvamCoachModal`) via `POST /v1/chat/completions` | ✅ Implemented (`mobile/src/lib/sarvam.ts`) |
 | **Mayura / Sarvam Translate** | Multi-language translation across English + 10 Indian languages via `POST /translate` (`mayura:v1`) | ✅ Implemented (`mobile/src/lib/sarvam.ts`) |
 | **Saaras (STT)** | Voice expense logging in Indian languages & Hinglish | Planned (Sprint 2) |
 | **Bulbul (TTS)** | Spoken AutoPay alerts, leak warnings & savings milestones | Planned (Sprint 2) |
@@ -119,6 +119,12 @@ Get your key from [Sarvam Indus](https://indus.sarvam.ai/key-management).
 - **State & Storage:** Deterministic ledger calculations (`finance.ts`), persisted locally via `AsyncStorage` (mobile) / `localStorage` (web)
 
 ---
+
+## Demo
+
+Smart Fill with Sarvam 105B turning "Zomato pe 350 kharch kiye" into a filled expense:
+
+<img src="demo/smart-fill.gif" alt="SpendShield home screen, Smart Fill filling in a 350 rupee Zomato expense, then the Leaks and Gullak screens" width="300">
 
 ## Privacy Note
 

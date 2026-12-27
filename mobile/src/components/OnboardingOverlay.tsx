@@ -66,13 +66,13 @@ export function OnboardingOverlay({ open, onFinish }: OnboardingOverlayProps) {
               <View style={styles.iconsRow}>
                 {slide.icons.map((ic, idx) => (
                   <View key={idx} style={styles.dualIconCard}>
-                    <Ionicons name={ic} size={28} color="#9E4529" />
+                    <Ionicons name={ic} size={28} color="#964325" />
                   </View>
                 ))}
               </View>
             ) : slide.icon ? (
               <View style={styles.singleIconCard}>
-                <Ionicons name={slide.icon} size={40} color="#9E4529" />
+                <Ionicons name={slide.icon} size={40} color="#964325" />
               </View>
             ) : null}
           </View>
@@ -123,9 +123,9 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 400,
     borderRadius: 28,
-    backgroundColor: '#FAF8F4',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E8E1D9',
+    borderColor: '#E7E7E4',
     padding: 24,
     alignItems: 'center',
   },
@@ -137,8 +137,8 @@ const styles = StyleSheet.create({
   },
   brandText: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#292522',
+    fontWeight: '700',
+    color: '#17191C',
   },
   heroBox: {
     width: '100%',
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E8E1D9',
+    borderColor: '#E7E7E4',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -180,14 +180,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 21,
-    fontWeight: '800',
-    color: '#292522',
+    fontWeight: '700',
+    color: '#17191C',
     textAlign: 'center',
     lineHeight: 27,
   },
   body: {
     fontSize: 13.5,
-    color: '#665E57',
+    color: '#4A4E55',
     textAlign: 'center',
     lineHeight: 20,
     marginTop: 8,
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   },
   dotActive: {
     width: 24,
-    backgroundColor: '#9E4529',
+    backgroundColor: '#964325',
   },
   actions: {
     flexDirection: 'row',
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#665E57',
+    color: '#4A4E55',
   },
   nextBtn: {
     flex: 1,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#9E4529',
+    backgroundColor: '#964325',
     borderRadius: 14,
     paddingVertical: 13,
   },

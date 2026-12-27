@@ -9,14 +9,12 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppState, Subscription, SubscriptionFrequency, SubscriptionStatus } from '../types';
 import { computeSubscriptionSummary, isSubscriptionUnused, monthlyEquivalent } from '../lib/finance';
 import { addDaysISO, daysBetween, formatINR, formatShortDate, generateId, todayISO } from '../lib/format';
 import { Colors, Shadows } from '../theme';
 import { MerchantBadge } from '../components/MerchantBadge';
-import { EmptyState, FormError, InlineChip, SheetModal, formStyles } from '../components/ui';
+import { EmptyState, FormError, InlineChip, SheetModal, formStyles, ScreenHeader } from '../components/ui';
 import { confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
 
@@ -37,7 +35,6 @@ export function AlertsScreen({
   onDeleteSubscription,
   onToast,
 }: AlertsScreenProps) {
-  const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<AlertsFilter>('active');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Subscription | null>(null);
@@ -136,32 +133,22 @@ export function AlertsScreen({
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 112 }} showsVerticalScrollIndicator={false}>
-      <LinearGradient
-        colors={[Colors.terracottaDeep, Colors.terracottaMid, Colors.terracottaBright]}
-        style={[styles.hero, Shadows.hero, { paddingTop: Math.max(20, insets.top + 10) }]}
-      >
-        <View style={styles.rowBetween}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>SUBSCRIPTIONS & AUTOPAY</Text>
-            <Text style={styles.heroTitle}>Upcoming Payments</Text>
-            <Text style={styles.heroSub}>{summary.upcoming.length} deductions due in next 14 days.</Text>
-          </View>
-          <TouchableOpacity onPress={openNew} style={styles.addBtn}>
-            <Ionicons name="add" size={15} color="#FFFFFF" />
-            <Text style={styles.addBtnText}>Add</Text>
-          </TouchableOpacity>
+      <ScreenHeader
+        title="Payments"
+        subtitle={`${summary.upcoming.length} due in the next 14 days`}
+        actionLabel="Add"
+        onAction={openNew}
+      />
+      <View style={styles.statsCard}>
+        <View style={[styles.statCol]}>
+          <Text style={styles.statLabel}>Monthly recurring</Text>
+          <Text style={styles.statValue}>{formatINR(summary.monthlyCommit)}</Text>
         </View>
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiBox}>
-            <Text style={styles.kpiLabel}>Monthly Recurring</Text>
-            <Text style={styles.kpiVal}>{formatINR(summary.monthlyCommit)}</Text>
-          </View>
-          <View style={styles.kpiBox}>
-            <Text style={styles.kpiLabel}>Active AutoPay</Text>
-            <Text style={[styles.kpiVal, { color: Colors.gold }]}>{summary.autoPayCount} mandates</Text>
-          </View>
+        <View style={[styles.statCol, styles.statDivider]}>
+          <Text style={styles.statLabel}>Active auto-pay</Text>
+          <Text style={styles.statValue}>{summary.autoPayCount}</Text>
         </View>
-      </LinearGradient>
+      </View>
 
       <View style={styles.body}>
         {/* Unused Alert */}
@@ -171,10 +158,10 @@ export function AlertsScreen({
               <Ionicons name="shield-outline" size={18} color="#8B6217" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, fontWeight: '800', color: '#292522' }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#17191C' }}>
                 {summary.unused[0].name} unused for {daysBetween(summary.unused[0].lastUsedDate ?? today, today)}d
               </Text>
-              <Text style={{ fontSize: 11.5, color: '#5A524B', marginTop: 2 }}>
+              <Text style={{ fontSize: 11.5, color: '#4A4E55', marginTop: 2 }}>
                 Next debit {formatINR(summary.unused[0].amount)} on {formatShortDate(summary.unused[0].nextPaymentDate)}.
               </Text>
             </View>
@@ -223,8 +210,8 @@ export function AlertsScreen({
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                       {sub.status === 'active' && (
-                        <View style={[styles.tag, { backgroundColor: daysLeft <= 4 && daysLeft >= 0 ? '#C65D35' : Colors.surfacePill }]}>
-                          <Text style={{ fontSize: 10.5, fontWeight: '800', color: daysLeft <= 4 && daysLeft >= 0 ? '#FFFFFF' : '#5A524B' }}>
+                        <View style={[styles.tag, { backgroundColor: daysLeft <= 4 && daysLeft >= 0 ? '#B4532F' : Colors.surfacePill }]}>
+                          <Text style={{ fontSize: 10.5, fontWeight: '700', color: daysLeft <= 4 && daysLeft >= 0 ? '#FFFFFF' : '#4A4E55' }}>
                             {daysLeft === 0 ? 'Due today' : daysLeft > 0 ? `${daysLeft}d left` : formatShortDate(sub.nextPaymentDate)}
                           </Text>
                         </View>
@@ -333,8 +320,8 @@ export function AlertsScreen({
           <TextInput style={formStyles.input} value={nextDate} onChangeText={setNextDate} />
         </View>
         <View style={styles.switchRow}>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: '#292522' }}>Auto-pay mandate active</Text>
-          <Switch value={isAutoPay} onValueChange={setIsAutoPay} trackColor={{ false: '#CBD5E1', true: '#FDBA74' }} thumbColor={isAutoPay ? Colors.terracotta : '#FFFFFF'} />
+          <Text style={{ fontSize: 13, fontWeight: '700', color: '#17191C' }}>Auto-pay mandate active</Text>
+          <Switch value={isAutoPay} onValueChange={setIsAutoPay} trackColor={{ false: '#D9D9D5', true: '#FDBA74' }} thumbColor={isAutoPay ? Colors.terracotta : '#FFFFFF'} />
         </View>
         <FormError message={formError} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -398,29 +385,34 @@ export function AlertsScreen({
 }
 
 const styles = StyleSheet.create({
+  statsCard: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 16 },
+  statCol: { flex: 1, paddingHorizontal: 16 },
+  statDivider: { borderLeftWidth: 1, borderLeftColor: Colors.border },
+  statLabel: { fontSize: 12, color: Colors.muted },
+  statValue: { fontSize: 20, fontWeight: '700', color: Colors.ink, marginTop: 4 },
   screen: { flex: 1, backgroundColor: Colors.canvas },
   hero: { paddingHorizontal: 16, paddingBottom: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  eyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7, color: Colors.peachText },
-  heroTitle: { fontSize: 23, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  eyebrow: { fontSize: 10.5, fontWeight: '700', color: Colors.peachText },
+  heroTitle: { fontSize: 23, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   heroSub: { fontSize: 12, color: Colors.peachText, marginTop: 2 },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   addBtnText: { fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' },
   kpiRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   kpiBox: { flex: 1, backgroundColor: 'rgba(0,0,0,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', borderRadius: 16, padding: 12 },
   kpiLabel: { fontSize: 10.5, color: Colors.peachText },
-  kpiVal: { fontSize: 17.5, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  kpiVal: { fontSize: 17.5, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   body: { padding: 16, gap: 12 },
   warnCard: { flexDirection: 'row', gap: 10, backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#EAD9B0', borderRadius: 18, padding: 13 },
   warnIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center' },
-  filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#F3ECE4' },
-  filterPillActive: { backgroundColor: Colors.terracottaDark },
-  filterText: { fontSize: 11.5, fontWeight: '700', color: '#5C4F45', textTransform: 'capitalize' },
-  subCard: { backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#EBE4DB', padding: 14 },
-  subName: { fontSize: 14, fontWeight: '800', color: '#292522', flex: 1, marginRight: 8 },
-  subAmt: { fontSize: 14.5, fontWeight: '800', color: '#292522' },
-  mutedSmall: { fontSize: 11, color: '#7A7169', marginTop: 1, textTransform: 'capitalize' },
+  filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#EEEEEB' },
+  filterPillActive: { backgroundColor: Colors.ink },
+  filterText: { fontSize: 11.5, fontWeight: '700', color: '#4A4E55', textTransform: 'capitalize' },
+  subCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E7E7E4', padding: 14 },
+  subName: { fontSize: 14, fontWeight: '700', color: '#17191C', flex: 1, marginRight: 8 },
+  subAmt: { fontSize: 14.5, fontWeight: '700', color: '#17191C' },
+  mutedSmall: { fontSize: 11, color: '#6B6F76', marginTop: 1, textTransform: 'capitalize' },
   tag: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8E1D9', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E7E4', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   deleteBtn: { width: 48, borderRadius: 16, backgroundColor: '#FCECE9', borderWidth: 1, borderColor: '#E8C8C3', alignItems: 'center', justifyContent: 'center' },
 });

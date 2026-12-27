@@ -1,36 +1,36 @@
 export const Colors = {
   // Brand Indian Fintech Palette
-  terracottaDeep: '#8F3519',
-  terracottaMid: '#B84A26',
-  terracottaBright: '#DC6A3D',
-  terracotta: '#C85A32',
-  terracottaDark: '#9A3B1E',
-  terracottaSoft: '#FFF7ED',
-  terracottaTint: '#FFF0E6',
-  terracottaBorder: '#FED7AA',
+  terracottaDeep: '#7F3520',
+  terracottaMid: '#A64B2C',
+  terracottaBright: '#C2603B',
+  terracotta: '#B4532F',
+  terracottaDark: '#964325',
+  terracottaSoft: '#FAF3F0',
+  terracottaTint: '#F6E9E3',
+  terracottaBorder: '#E7E7E4',
 
   emeraldDeep: '#042F2E',
   emeraldShield: '#064E3B',
   emeraldTeal: '#0F766E',
-  emerald: '#059669',
-  emeraldSoft: '#ECFDF5',
+  emerald: '#16794C',
+  emeraldSoft: '#EEF6F1',
   emeraldBorder: '#D1FAE5',
 
-  canvas: '#FAF6F1',
+  canvas: '#F4F4F2',
   surface: '#FFFFFF',
-  surfaceMuted: '#F8FAFC',
-  surfaceWarm: '#F4EFE8',
-  surfacePill: '#F2EDE6',
+  surfaceMuted: '#F7F7F5',
+  surfaceWarm: '#F1F1EF',
+  surfacePill: '#EEEEEB',
 
-  ink: '#1F1B18',
-  inkSlate: '#0F172A',
-  inkSecondary: '#475569',
-  muted: '#6C625A',
-  mutedLight: '#94A3B8',
+  ink: '#17191C',
+  inkSlate: '#17191C',
+  inkSecondary: '#4A4E55',
+  muted: '#6B6F76',
+  mutedLight: '#8E9299',
 
-  border: '#ECE3D8',
-  borderLight: '#F1F5F9',
-  borderSlate: '#E2E8F0',
+  border: '#E7E7E4',
+  borderLight: '#EFEFEC',
+  borderSlate: '#E7E7E4',
 
   // Accents
   gold: '#FCD34D',
@@ -38,10 +38,10 @@ export const Colors = {
   goldSoft: '#FFFBEB',
   goldBorder: '#FDE68A',
 
-  rose: '#E11D48',
+  rose: '#C0362C',
   roseSoft: '#FFF1F2',
   roseBorder: '#FECDD3',
-  roseDark: '#B43C2E',
+  roseDark: '#A83228',
 
   sky: '#0284C7',
   skySoft: '#F0F9FF',
@@ -51,9 +51,9 @@ export const Colors = {
   indigoSoft: '#EEF2FF',
   indigoBorder: '#C7D2FE',
 
-  sage: '#49633F',
-  sageLight: '#66845A',
-  sageSoft: '#ECF2E8',
+  sage: '#2F6B4F',
+  sageLight: '#3E8763',
+  sageSoft: '#EAF3EE',
 
   cream: '#FFF7ED',
   peachText: '#FFE8D6',
@@ -73,26 +73,9 @@ export const DONUT_COLORS = [
 
 export const BUBBLE_COLORS = ['#EA580C', '#7C3AED', '#059669', '#0284C7'];
 
+// Flat surfaces: cards are separated by the page colour, not by drop shadows.
 export const Shadows = {
-  card: {
-    shadowColor: '#2D1C12',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  hero: {
-    shadowColor: '#8F3519',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 18,
-    elevation: 6,
-  },
-  fab: {
-    shadowColor: '#9A3B1E',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.42,
-    shadowRadius: 12,
-    elevation: 8,
-  },
+  card: {},
+  hero: {},
+  fab: {},
 };

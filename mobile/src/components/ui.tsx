@@ -20,6 +20,33 @@ import { formatCompactINR } from '../lib/format';
 /** Current toast text. Sheets render it too, because a native Modal covers the root toast. */
 export const ToastContext = createContext<string | null>(null);
 
+export function ScreenHeader({
+  title,
+  subtitle,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  subtitle?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.header, { paddingTop: Math.max(18, insets.top + 10) }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          {title}
+        </Text>
+        {subtitle ? <Text style={styles.headerSub}>{subtitle}</Text> : null}
+      </View>
+      {actionLabel && onAction ? (
+        <InlineChip tone="solid" icon="add" label={actionLabel} onPress={onAction} />
+      ) : null}
+    </View>
+  );
+}
+
 export function FormError({ message }: { message: string }) {
   if (!message) return null;
   return (
@@ -90,20 +117,20 @@ export function InlineChip({
 }) {
   const bg =
     tone === 'solid'
-      ? '#292522'
+      ? Colors.ink
       : tone === 'sage'
       ? Colors.sageSoft
       : tone === 'neutral'
       ? Colors.surfacePill
-      : '#F7E8DE';
+      : '#F6E9E3';
   const fg =
     tone === 'solid'
-      ? Colors.cream
+      ? '#FFFFFF'
       : tone === 'sage'
       ? Colors.sage
       : tone === 'neutral'
-      ? '#292522'
-      : '#9E4529';
+      ? '#17191C'
+      : '#964325';
 
   return (
     <TouchableOpacity
@@ -297,7 +324,7 @@ export function AreaSparkline({
             y={height - 6}
             fontSize={10.5}
             fontWeight="600"
-            fill="#8C8279"
+            fill="#6B6F76"
             textAnchor="middle"
           >
             {p.label}
@@ -327,7 +354,7 @@ export const formStyles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#D9D9D5',
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     paddingHorizontal: 13,
@@ -370,6 +397,9 @@ export const formStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 4 },
+  headerTitle: { fontSize: 22, fontWeight: '700', color: Colors.ink },
+  headerSub: { fontSize: 12.5, color: Colors.muted, marginTop: 2 },
   track: {
     width: '100%',
     borderRadius: 999,
@@ -399,8 +429,8 @@ const styles = StyleSheet.create({
   },
   sheet: {
     backgroundColor: Colors.surfaceMuted,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     borderTopWidth: 1,
     borderColor: Colors.borderSlate,
     maxHeight: '90%',
@@ -413,8 +443,8 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 12,
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderSlate,
   },
@@ -422,18 +452,18 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 999,
-    backgroundColor: '#CBD5E1',
+    backgroundColor: '#D9D9D5',
     alignSelf: 'center',
     marginBottom: 10,
   },
   sheetTitle: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     color: Colors.inkSlate,
   },
   sheetSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: '#6B6F76',
     marginTop: 2,
   },
   closeBtn: {
@@ -464,10 +494,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: Colors.surface,
-    borderRadius: 20,
+    borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#D8CEC2',
+    borderColor: '#D9D9D5',
     padding: 24,
   },
   emptyIcon: {
@@ -478,12 +508,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyTitle: { fontSize: 14.5, fontWeight: '800', color: Colors.ink, textAlign: 'center' },
+  emptyTitle: { fontSize: 14.5, fontWeight: '700', color: Colors.ink, textAlign: 'center' },
   emptyBody: { fontSize: 12.5, lineHeight: 18, color: Colors.muted, textAlign: 'center' },
   sheetToast: {
     position: 'absolute',
     alignSelf: 'center',
-    backgroundColor: '#292522',
+    backgroundColor: '#17191C',
     borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 10,
@@ -501,7 +531,7 @@ const styles = StyleSheet.create({
   },
   donutCenterValue: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     color: Colors.inkSlate,
     marginTop: 2,
   },

@@ -121,7 +121,7 @@ export function AccountsModal({
       type,
       purpose,
       openingBalance: balance,
-      color: type === 'cash' ? '#D8A64E' : type === 'wallet' ? '#66845A' : '#C65D35',
+      color: type === 'cash' ? '#D8A64E' : type === 'wallet' ? '#66845A' : '#B4532F',
     });
     onToast(`Added account "${name.trim()}"`);
     setName('');
@@ -406,7 +406,7 @@ export function AccountsModal({
 const styles = StyleSheet.create({
   segment: {
     flexDirection: 'row',
-    backgroundColor: '#EFEAE2',
+    backgroundColor: '#EEEEEB',
     borderRadius: 999,
     padding: 4,
     gap: 4,
@@ -434,8 +434,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   accName: { fontSize: 14, fontWeight: '700', color: Colors.inkSlate },
-  accMeta: { fontSize: 11.5, color: '#64748B', marginTop: 2 },
-  accBal: { fontSize: 14.5, fontWeight: '800', color: Colors.inkSlate },
+  accMeta: { fontSize: 11.5, color: '#6B6F76', marginTop: 2 },
+  accBal: { fontSize: 14.5, fontWeight: '700', color: Colors.inkSlate },
   pill: {
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -443,6 +443,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfacePill,
   },
   pillActive: { backgroundColor: Colors.terracotta },
-  pillText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  pillText: { fontSize: 12, fontWeight: '600', color: '#4A4E55' },
   pillTextActive: { color: '#FFFFFF' },
 });
