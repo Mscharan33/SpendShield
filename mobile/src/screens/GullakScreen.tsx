@@ -233,6 +233,7 @@ export function GullakScreen({
   const coinOpacity = coinAnim.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] });
 
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 112 }} showsVerticalScrollIndicator={false}>
       <ScreenHeader
         title="Gullak"
@@ -439,14 +440,6 @@ export function GullakScreen({
         })}
       </View>
 
-      <ChallengeModal
-        open={challengeOpen}
-        onClose={() => setChallengeOpen(false)}
-        challenge={state.challenge}
-        onChange={onChallengeChange}
-        onToast={onToast}
-      />
-
       {/* Create/Edit Goal */}
       <SheetModal open={goalSheetOpen} onClose={() => setGoalSheetOpen(false)} title={editingGoal ? 'Edit savings goal' : 'Create a Gullak goal'}>
         <View>
@@ -568,6 +561,14 @@ export function GullakScreen({
         )}
       </SheetModal>
     </ScrollView>
+      <ChallengeModal
+        open={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        challenge={state.challenge}
+        onChange={onChallengeChange}
+        onToast={onToast}
+      />
+    </View>
   );
 }
 

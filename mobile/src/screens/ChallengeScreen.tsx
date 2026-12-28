@@ -370,7 +370,7 @@ export function ChallengeModal({ open, onClose, challenge, onChange, onToast }: 
   ) : null;
 
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.screen}>
         <View style={[styles.topBar, { paddingTop: Math.max(14, insets.top + 8) }]}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Back to Gullak">
@@ -393,10 +393,14 @@ export function ChallengeModal({ open, onClose, challenge, onChange, onToast }: 
         </View>
 
         <ScrollView
-          contentContainerStyle={{ padding: 18, paddingBottom: 48 + insets.bottom, gap: 14, alignSelf: 'center', width: '100%', maxWidth: 560 }}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 48 + insets.bottom }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          nestedScrollEnabled
+          overScrollMode="always"
         >
+          <View style={styles.column}>
           {!challenge || !schedule ? (
             <>
               <View style={[styles.hero, { backgroundColor: GREEN }]}>
@@ -709,6 +713,7 @@ export function ChallengeModal({ open, onClose, challenge, onChange, onToast }: 
               </View>
             </>
           )}
+          </View>
         </ScrollView>
         {toastBar}
       </View>
@@ -990,6 +995,7 @@ function Legend({ color, label, border }: { color: string; label: string; border
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.canvas },
+  column: { padding: 18, gap: 14, alignSelf: 'center', width: '100%', maxWidth: 560 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
