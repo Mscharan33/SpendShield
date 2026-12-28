@@ -50,6 +50,11 @@
           "cameraPermission": "SpendShield uses the camera so you can take a profile picture."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "eb4bbe1f-0976-4017-ac00-e0ef206ac417"
+      }
+    }
   }
 }
