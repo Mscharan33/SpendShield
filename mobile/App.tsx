@@ -65,7 +65,6 @@ function SpendShieldApp() {
     useState<Transaction['paymentMethod']>();
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const [languageCode, setLanguageCode] = useState('en-IN');
@@ -351,7 +350,7 @@ function SpendShieldApp() {
           }}
           onDismissCashReminder={handleDismissCashReminder}
           onOpenAccounts={() => setAccountsOpen(true)}
-          onOpenProfile={() => setProfileOpen(true)}
+          onOpenProfile={() => setActiveTab('profile')}
           onOpenCoach={() => setCoachOpen(true)}
           onInspectMerchant={setInspectMerchant}
           onEditTransaction={(tx) => {
@@ -412,11 +411,36 @@ function SpendShieldApp() {
         />
       </Pane>
 
+      <Pane active={activeTab === 'profile'}>
+        <ProfileModal
+          open={activeTab === 'profile'}
+          onClose={() => setActiveTab('home')}
+          profile={state.profile}
+          transactions={state.transactions}
+          accounts={state.accounts}
+          goals={state.goals}
+          onUpdateProfile={handleUpdateProfile}
+          onOpenAccounts={() => setAccountsOpen(true)}
+          onLoadEmptyState={() => {
+            canSave.current = true;
+            setState(createEmptyState(state.profile.name, state.profile.persona));
+            showToast('Cleared to empty state');
+          }}
+          onResetDemoData={() => {
+            canSave.current = true;
+            setState(createSeedState());
+            showToast('Restored realistic sample data');
+          }}
+          onShowOnboarding={() => setOnboardingOpen(true)}
+        />
+      </Pane>
+
       <BottomNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         alertCount={alertBadgeCount}
         overdueLoanCount={overdueLoanCount}
+        profile={state.profile}
       />
 
       <QuickAddModal
@@ -452,27 +476,6 @@ function SpendShieldApp() {
         onClose={() => setInspectMerchant(null)}
         state={state}
         onToggleNecessary={handleToggleNecessary}
-      />
-
-      <ProfileModal
-        open={profileOpen}
-        onClose={() => setProfileOpen(false)}
-        profile={state.profile}
-        transactions={state.transactions}
-        accounts={state.accounts}
-        onUpdateProfile={handleUpdateProfile}
-        onOpenAccounts={() => setAccountsOpen(true)}
-        onLoadEmptyState={() => {
-          canSave.current = true;
-          setState(createEmptyState(state.profile.name, state.profile.persona));
-          showToast('Cleared to empty state');
-        }}
-        onResetDemoData={() => {
-          canSave.current = true;
-          setState(createSeedState());
-          showToast('Restored realistic sample data');
-        }}
-        onShowOnboarding={() => setOnboardingOpen(true)}
       />
 
       <OnboardingOverlay

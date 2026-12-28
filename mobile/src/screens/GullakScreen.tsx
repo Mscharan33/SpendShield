@@ -38,7 +38,7 @@ import {
   ScreenHeader,
 } from '../components/ui';
 import { FadeInUp, animateNext } from '../components/motion';
-import { confirmDestructive } from '../lib/confirm';
+import { confirmAction, confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -142,13 +142,22 @@ export function GullakScreen({
     setGoalSheetOpen(true);
   }
 
-  function handleSaveGoal() {
+  function handleSaveGoal(confirmed = false) {
     const target = parseAmount(gTarget);
     const monthly = parseAmount(gMonthly) ?? 0;
     const deadline = gDeadline.trim();
     if (!gName.trim()) return setFormError('Give the goal a name.');
     if (target === null) return setFormError('Enter a target of at least ₹1.');
     if (!isValidISODate(deadline)) return setFormError('Enter the deadline as YYYY-MM-DD.');
+    if (editingGoal && !confirmed) {
+      confirmAction(
+        'Save changes?',
+        `Update "${editingGoal.name}" with the new details.`,
+        'Save',
+        () => handleSaveGoal(true)
+      );
+      return;
+    }
     if (editingGoal) {
       onUpdateGoal({
         ...editingGoal,
@@ -187,10 +196,19 @@ export function GullakScreen({
     setGoalSheetOpen(false);
   }
 
-  function handleDeposit() {
+  function handleDeposit(confirmed = false) {
     if (!depositGoal) return;
     const amt = parseAmount(depAmount);
     if (amt === null) return setFormError('Enter an amount of at least ₹1.');
+    if (!confirmed) {
+      confirmAction(
+        'Add to Gullak?',
+        `Add ${formatINR(amt)} to "${depositGoal.name}".`,
+        'Add money',
+        () => handleDeposit(true)
+      );
+      return;
+    }
     const completed = onAddContribution(depositGoal.id, {
       id: generateId('gc'),
       amount: amt,
@@ -385,8 +403,17 @@ export function GullakScreen({
                   <TouchableOpacity
                     onPress={() => {
                       const next: GoalStatus = goal.status === 'paused' ? 'active' : 'paused';
-                      onUpdateGoal({ ...goal, status: next });
-                      onToast(next === 'paused' ? `Paused "${goal.name}"` : `Resumed "${goal.name}"`);
+                      confirmAction(
+                        next === 'paused' ? 'Pause this goal?' : 'Resume this goal?',
+                        next === 'paused'
+                          ? `"${goal.name}" stops showing as active and Add ₹500 skips it. Your savings stay safe and you can resume any time.`
+                          : `"${goal.name}" becomes active again.`,
+                        next === 'paused' ? 'Pause' : 'Resume',
+                        () => {
+                          onUpdateGoal({ ...goal, status: next });
+                          onToast(next === 'paused' ? `Paused "${goal.name}"` : `Resumed "${goal.name}"`);
+                        }
+                      );
                     }}
                     style={styles.iconCircle}
                     hitSlop={6}
@@ -459,7 +486,7 @@ export function GullakScreen({
               <Ionicons name="trash-outline" size={18} color={Colors.roseDark} />
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={handleSaveGoal} style={[formStyles.primaryBtn, { flex: 1 }]}>
+          <TouchableOpacity onPress={() => handleSaveGoal()} style={[formStyles.primaryBtn, { flex: 1 }]}>
             <Text style={formStyles.primaryBtnText}>{editingGoal ? 'Save changes' : 'Create goal'}</Text>
           </TouchableOpacity>
         </View>
@@ -487,7 +514,7 @@ export function GullakScreen({
           <TextInput style={formStyles.input} placeholder="e.g., Skipped Zomato tonight" value={depNote} onChangeText={setDepNote} />
         </View>
         <FormError message={formError} />
-        <TouchableOpacity onPress={handleDeposit} style={formStyles.primaryBtn}>
+        <TouchableOpacity onPress={() => handleDeposit()} style={formStyles.primaryBtn}>
           <Text style={formStyles.primaryBtnText}>Drop coin into Gullak</Text>
         </TouchableOpacity>
       </SheetModal>
@@ -531,7 +558,7 @@ export function GullakScreen({
 }
 
 const styles = StyleSheet.create({
-  totalCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 16 },
+  totalCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: Colors.border, padding: 16 },
   totalValue: { fontSize: 24, fontWeight: '700', color: Colors.ink },
   screen: { flex: 1, backgroundColor: Colors.canvas },
   hero: { paddingHorizontal: 16, paddingBottom: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
@@ -544,7 +571,7 @@ const styles = StyleSheet.create({
   potBox: { width: 76, height: 76, borderRadius: 16, backgroundColor: Colors.cream, alignItems: 'center', justifyContent: 'center' },
   potImg: { width: 70, height: 70, borderRadius: 14 },
   body: { padding: 16, gap: 14 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 24, borderWidth: 1, borderColor: '#E3E8EF', padding: 16 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: '#E3E8EF', padding: 16 },
   activeBadge: { backgroundColor: Colors.sageSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   filterPill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: Colors.borderLight },
   filterPillActive: { backgroundColor: Colors.ink },

@@ -1,6 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
+import { BRAND_LOGOS } from '../data/brandLogos';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -34,6 +36,46 @@ const MERCHANT_MAP: { match: RegExp; style: BrandStyle }[] = [
   { match: /chai|cafe|starbucks|coffee/i, style: { bg: '#EEF2F8', fg: '#344054', icon: 'cafe-outline' } },
 ];
 
+/** Which real brand mark to show for a merchant name, when an open icon set has one. */
+const LOGO_MATCH: { match: RegExp; key: keyof typeof BRAND_LOGOS }[] = [
+  { match: /swiggy/i, key: 'swiggy' },
+  { match: /zomato/i, key: 'zomato' },
+  { match: /bigbasket/i, key: 'bigbasket' },
+  { match: /\buber\b/i, key: 'uber' },
+  { match: /netflix/i, key: 'netflix' },
+  { match: /spotify/i, key: 'spotify' },
+  { match: /youtube/i, key: 'youtube' },
+  { match: /paytm/i, key: 'paytm' },
+  { match: /phonepe/i, key: 'phonepe' },
+  { match: /google ?pay|gpay/i, key: 'gpay' },
+  { match: /icloud/i, key: 'icloud' },
+  { match: /apple/i, key: 'apple' },
+  { match: /airtel/i, key: 'airtel' },
+  { match: /\bjio\b/i, key: 'jio' },
+  { match: /starbucks/i, key: 'starbucks' },
+  { match: /mcdonald/i, key: 'mcdonalds' },
+  { match: /bookmyshow/i, key: 'bookmyshow' },
+  { match: /google/i, key: 'google' },
+];
+
+/** Logos saved in assets/brands for merchants the open icon set does not cover. */
+const IMAGE_LOGOS: { match: RegExp; source: ImageSourcePropType }[] = [
+  { match: /prime/i, source: require('../../assets/brands/primevideo.png') },
+  { match: /amazon/i, source: require('../../assets/brands/amazon.png') },
+  { match: /blinkit/i, source: require('../../assets/brands/blinkit.png') },
+  { match: /zepto/i, source: require('../../assets/brands/zepto.png') },
+  { match: /flipkart/i, source: require('../../assets/brands/flipkart.png') },
+  { match: /myntra/i, source: require('../../assets/brands/myntra.png') },
+  { match: /hotstar/i, source: require('../../assets/brands/hotstar.png') },
+  { match: /cult/i, source: require('../../assets/brands/cultfit.png') },
+  { match: /udemy/i, source: require('../../assets/brands/udemy.png') },
+  { match: /nykaa/i, source: require('../../assets/brands/nykaa.png') },
+  { match: /domino/i, source: require('../../assets/brands/dominos.png') },
+  { match: /makemytrip|mmt/i, source: require('../../assets/brands/makemytrip.png') },
+  { match: /jiomart/i, source: require('../../assets/brands/jiomart.png') },
+  { match: /dmart/i, source: require('../../assets/brands/dmart.png') },
+];
+
 function getFallbackIcon(category: string): IconName {
   const c = category.toLowerCase();
   if (c.includes('food')) return 'restaurant-outline';
@@ -60,10 +102,41 @@ export function MerchantBadge({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const matched = MERCHANT_MAP.find((m) => m.match.test(name));
+  const logo = LOGO_MATCH.find((m) => m.match.test(name));
+  const logoData = logo ? BRAND_LOGOS[logo.key] : undefined;
   const boxSize = size === 'sm' ? 36 : size === 'lg' ? 48 : 40;
   const radius = size === 'sm' ? 12 : size === 'lg' ? 16 : 14;
   const fontSize = size === 'sm' ? 12 : size === 'lg' ? 16 : 14;
   const iconSize = size === 'sm' ? 16 : size === 'lg' ? 22 : 18;
+
+  const image = logoData ? undefined : IMAGE_LOGOS.find((m) => m.match.test(name));
+  if (image) {
+    const imgSize = size === 'sm' ? 22 : size === 'lg' ? 30 : 26;
+    return (
+      <View
+        accessible
+        accessibilityLabel={name}
+        style={[styles.badge, { width: boxSize, height: boxSize, borderRadius: radius, backgroundColor: '#FFFFFF', borderColor: '#E3E8EF' }]}
+      >
+        <Image source={image.source} style={{ width: imgSize, height: imgSize }} resizeMode="contain" />
+      </View>
+    );
+  }
+  if (logoData) {
+    // Real brand mark in its own colour on a clean white tile.
+    const logoSize = size === 'sm' ? 20 : size === 'lg' ? 28 : 24;
+    return (
+      <View
+        accessible
+        accessibilityLabel={name}
+        style={[styles.badge, { width: boxSize, height: boxSize, borderRadius: radius, backgroundColor: '#FFFFFF', borderColor: '#E3E8EF' }]}
+      >
+        <Svg width={logoSize} height={logoSize} viewBox="0 0 24 24">
+          <Path d={logoData.path} fill={`#${logoData.hex}`} />
+        </Svg>
+      </View>
+    );
+  }
 
   const bg = matched ? matched.style.bg : '#EEF2F8';
   const fg = matched ? matched.style.fg : '#475467';

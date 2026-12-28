@@ -20,7 +20,7 @@ import { addDaysISO, formatINR, formatLongDate, formatShortDate, generateId, tod
 import { Colors, Shadows } from '../theme';
 import { EmptyState, FormError, InlineChip, SheetModal, formStyles, ScreenHeader } from '../components/ui';
 import { FadeInUp, animateNext } from '../components/motion';
-import { confirmDestructive } from '../lib/confirm';
+import { confirmAction, confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
 
 interface LendScreenProps {
@@ -109,13 +109,24 @@ export function LendScreen({
     onToast(direction === 'lent' ? `Logged ${formatINR(num)} lent` : `Logged ${formatINR(num)} borrowed`);
   }
 
-  function handleRepaySubmit() {
+  function handleRepaySubmit(confirmed = false) {
     if (!repayLoan) return;
     const out = computeLoanOutstanding(repayLoan);
     const num = parseAmount(repAmount);
     if (num === null) return setFormError('Enter an amount of at least ₹1.');
     if (num > out) return setFormError(`Only ${formatINR(out)} is outstanding.`);
     const clamped = num;
+    if (!confirmed) {
+      confirmAction(
+        'Record this repayment?',
+        `${formatINR(clamped)} ${repayLoan.direction === 'lent' ? 'received from' : 'paid to'} ${repayLoan.personName}.${
+          clamped >= out ? ' This settles the loan.' : ''
+        }`,
+        'Record',
+        () => handleRepaySubmit(true)
+      );
+      return;
+    }
     onAddRepayment(repayLoan.id, {
       id: generateId('rep'),
       amount: clamped,
@@ -348,7 +359,7 @@ export function LendScreen({
           <TextInput style={formStyles.input} placeholder="Partial settlement" value={repNote} onChangeText={setRepNote} />
         </View>
         <FormError message={formError} />
-        <TouchableOpacity onPress={handleRepaySubmit} style={formStyles.primaryBtn}>
+        <TouchableOpacity onPress={() => handleRepaySubmit()} style={formStyles.primaryBtn}>
           <Text style={formStyles.primaryBtnText}>Save repayment</Text>
         </TouchableOpacity>
       </SheetModal>
@@ -398,7 +409,7 @@ export function LendScreen({
 }
 
 const styles = StyleSheet.create({
-  statsCard: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 16 },
+  statsCard: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: Colors.border, paddingVertical: 16 },
   statCol: { flex: 1, paddingHorizontal: 16 },
   statDivider: { borderLeftWidth: 1, borderLeftColor: Colors.border },
   statLabel: { fontSize: 12, color: Colors.muted },
@@ -422,7 +433,7 @@ const styles = StyleSheet.create({
   filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#EDF0F5' },
   filterPillActive: { backgroundColor: Colors.ink },
   filterText: { fontSize: 11.5, fontWeight: '700', color: '#475467' },
-  loanCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E3E8EF', padding: 14, gap: 10 },
+  loanCard: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: '#E3E8EF', padding: 14, gap: 10 },
   avatar: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   personName: { fontSize: 14.5, fontWeight: '700', color: '#0F172A' },
   statusPill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },

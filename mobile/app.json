@@ -37,7 +37,14 @@
         "expo-av",
         { "microphonePermission": "SpendShield uses the microphone to add entries by voice." }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SpendShield uses your photos so you can pick a profile picture.",
+          "cameraPermission": "SpendShield uses the camera so you can take a profile picture."
+        }
+      ]
     ]
   }
 }

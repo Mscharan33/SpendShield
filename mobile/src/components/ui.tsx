@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import {
   Animated,
   Easing,
+  Image,
   PanResponder,
   useWindowDimensions,
   KeyboardAvoidingView,
@@ -26,6 +27,103 @@ import { formatCompactINR } from '../lib/format';
 const CHART_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : undefined;
 
 export const ToastContext = createContext<string | null>(null);
+
+export const AVATAR_COLORS = ['#2F5BEA', '#0F9D8A', '#F5A524', '#8B5CF6', '#E5484D', '#0F172A'];
+
+/** Round profile picture made of the user's initial on their chosen colour. */
+export const AVATAR_EMOJIS = ['🦊', '🐼', '🦉', '🐯', '🐱', '🐸', '🦁', '🐧'];
+
+/** An emoji that gently bobs and tilts, so the avatar feels alive. */
+function AnimatedEmoji({ emoji, size }: { emoji: string; size: number }) {
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(t, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(t, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  return (
+    <Animated.Text
+      style={{
+        fontSize: size * 0.56,
+        transform: [
+          { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [size * 0.04, -size * 0.05] }) },
+          { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['-6deg', '6deg'] }) },
+          { scale: t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
+        ],
+      }}
+    >
+      {emoji}
+    </Animated.Text>
+  );
+}
+
+export function Avatar({
+  name,
+  color = AVATAR_COLORS[0],
+  size = 38,
+  photoUri,
+  emoji,
+}: {
+  name: string;
+  color?: string;
+  size?: number;
+  photoUri?: string;
+  emoji?: string;
+}) {
+  if (photoUri) {
+    return (
+      <Image
+        source={{ uri: photoUri }}
+        accessibilityLabel={`${name} profile picture`}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: Colors.surfacePill }}
+      />
+    );
+  }
+  if (emoji) {
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: color + '33',
+          borderWidth: 2,
+          borderColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <AnimatedEmoji emoji={emoji} size={size} />
+      </View>
+    );
+  }
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w.charAt(0).toUpperCase())
+      .join('') || 'S';
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ color: '#FFFFFF', fontSize: size * 0.38, fontWeight: '700' }}>{initials}</Text>
+    </View>
+  );
+}
 
 export function ScreenHeader({
   title,
@@ -486,8 +584,8 @@ export const formStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 4 },
-  headerTitle: { fontSize: 22, fontWeight: '700', color: Colors.ink },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 6 },
+  headerTitle: { fontSize: 26, fontWeight: '800', color: Colors.ink, letterSpacing: -0.5 },
   headerSub: { fontSize: 12.5, color: Colors.muted, marginTop: 2 },
   track: {
     width: '100%',

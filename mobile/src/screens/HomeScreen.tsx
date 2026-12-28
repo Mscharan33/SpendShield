@@ -3,7 +3,7 @@ import { Animated, Easing, Image, ScrollView, StyleSheet, Text, TextInput, View 
 import { PressableScale as TouchableOpacity } from '../components/motion';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppState, GoalContribution, NavTab, Transaction } from '../types';
+import { AppState, GoalContribution, NavTab, SavingsGoal, Transaction } from '../types';
 import {
   computeAccountBalance,
   computeCategoryBreakdown,
@@ -27,7 +27,8 @@ import {
 } from '../lib/format';
 import { Colors } from '../theme';
 import { MerchantBadge } from '../components/MerchantBadge';
-import { PillProgressBar } from '../components/ui';
+import { confirmAction } from '../lib/confirm';
+import { Avatar, PillProgressBar } from '../components/ui';
 import { AnimatedNumber, FadeInUp, animateNext } from '../components/motion';
 import { GoldCoinIcon, GullakArt } from '../components/BrandIcons';
 
@@ -223,6 +224,10 @@ export function HomeScreen({
       onNavigate('gullak');
       return;
     }
+    confirmAction('Add to Gullak?', `Add ${formatINR(500)} to "${target.name}".`, 'Add ₹500', () => dropToGullak(target));
+  }
+
+  function dropToGullak(target: SavingsGoal) {
     coinAnim.setValue(0);
     Animated.timing(coinAnim, {
       toValue: 1,
@@ -261,7 +266,7 @@ export function HomeScreen({
     >
       <View style={styles.topBar}>
         <TouchableOpacity onPress={onOpenProfile} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Profile and settings">
-          <Text style={styles.avatarText}>{state.profile.name.trim().charAt(0).toUpperCase() || 'S'}</Text>
+          <Avatar name={state.profile.name} color={state.profile.avatarColor} photoUri={state.profile.photoUri} emoji={state.profile.avatarEmoji} size={38} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.small}>{getGreeting()}</Text>
@@ -609,12 +614,12 @@ export function HomeScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.canvas },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 4 },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 38, height: 38, borderRadius: 19 },
   avatarText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   name: { fontSize: 16, fontWeight: '700', color: Colors.ink },
   iconBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: Colors.borderLight, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 8, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.rose },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: Colors.borderLight, padding: 16, marginHorizontal: 16, marginTop: 12 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: Colors.borderLight, padding: 16, marginHorizontal: 16, marginTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 15, fontWeight: '700', color: Colors.ink, letterSpacing: -0.2 },
   link: { fontSize: 13, fontWeight: '600', color: Colors.primary },
@@ -634,7 +639,7 @@ const styles = StyleSheet.create({
   action: { flex: 1, alignItems: 'center', gap: 8 },
   actionIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: Colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   actionLabel: { fontSize: 12, fontWeight: '500', color: Colors.ink },
-  cashCard: { backgroundColor: Colors.primarySoft, borderRadius: 16, borderWidth: 1, borderColor: '#D5DEFB', padding: 14, marginHorizontal: 16, marginTop: 12, gap: 12 },
+  cashCard: { backgroundColor: Colors.primarySoft, borderRadius: 18, borderWidth: 1, borderColor: '#D5DEFB', padding: 14, marginHorizontal: 16, marginTop: 12, gap: 12 },
   cashTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cashIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D5DEFB', alignItems: 'center', justifyContent: 'center' },
   cashTitle: { fontSize: 14, fontWeight: '700', color: Colors.primaryDeep },

@@ -1,4 +1,4 @@
-export type NavTab = 'home' | 'leaks' | 'gullak' | 'alerts' | 'lend';
+export type NavTab = 'home' | 'leaks' | 'gullak' | 'alerts' | 'lend' | 'profile';
 
 export type AccountType = 'bank' | 'cash' | 'wallet';
 
@@ -164,6 +164,15 @@ export interface UserProfile {
   hasCompletedOnboarding: boolean;
   joinedDate: string;
   cashReminder?: CashReminderSettings;
+  /** Colour of the profile avatar. */
+  avatarColor?: string;
+  /** Picture chosen from the camera or gallery, stored on this phone. */
+  photoUri?: string;
+  /** An animated emoji avatar, used when there is no photo. */
+  avatarEmoji?: string;
+  /** Optional contact details, kept on this phone. */
+  email?: string;
+  phone?: string;
 }
 
 export interface AppState {

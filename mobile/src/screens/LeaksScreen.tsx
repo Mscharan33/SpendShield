@@ -390,7 +390,7 @@ export function LeaksScreen({
 }
 
 const styles = StyleSheet.create({
-  statsCard: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 16 },
+  statsCard: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: Colors.border, paddingVertical: 16 },
   statCol: { flex: 1, paddingHorizontal: 16 },
   statDivider: { borderLeftWidth: 1, borderLeftColor: Colors.border },
   statLabel: { fontSize: 12, color: Colors.muted },
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   segBtnActive: { backgroundColor: '#FFFFFF' },
   segText: { fontSize: 12, fontWeight: '600', color: Colors.muted },
   segTextActive: { color: Colors.ink, fontWeight: '700' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E3E8EF', padding: 16 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: '#E3E8EF', padding: 16 },
   cardTitle: { fontSize: 14.5, fontWeight: '700', color: Colors.ink },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: '#0F172A' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   },
   listTitle: { fontSize: 13.5, fontWeight: '700', color: '#0F172A' },
   cleanBanner: { backgroundColor: Colors.sageSoft, borderRadius: 16, padding: 14 },
-  spikeCard: { backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#E3E8EF', borderRadius: 14, padding: 14, gap: 8 },
+  spikeCard: { backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#E3E8EF', borderRadius: 18, padding: 14, gap: 8 },
   spikeRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 14, padding: 11 },
   spikePill: { backgroundColor: '#2F5BEA', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   statusPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },

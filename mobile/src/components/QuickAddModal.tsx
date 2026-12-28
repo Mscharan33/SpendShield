@@ -19,7 +19,7 @@ import { haptics } from '../lib/haptics';
 import { MAX_RECORDING_MS, startRecording, stopRecording } from '../lib/audio';
 import { Colors } from '../theme';
 import { FormError, SheetModal, formStyles } from './ui';
-import { confirmDestructive } from '../lib/confirm';
+import { confirmAction, confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
 
 interface QuickAddModalProps {
@@ -214,7 +214,7 @@ export function QuickAddModal({
     }
   }
 
-  function handleSubmit() {
+  function handleSubmit(confirmed = false) {
     const num = parseAmount(amount);
     if (num === null) {
       setError('Enter an amount of at least ₹1.');
@@ -234,6 +234,15 @@ export function QuickAddModal({
     }
     if (!accounts.some((a) => a.id === accountId)) {
       setError('Choose an account for this entry.');
+      return;
+    }
+    if (editingTx && !confirmed) {
+      confirmAction(
+        'Save changes?',
+        'This updates the entry and your balances and totals.',
+        'Save',
+        () => handleSubmit(true)
+      );
       return;
     }
     const fromName = accounts.find((a) => a.id === accountId)?.name ?? 'Account';
@@ -541,7 +550,7 @@ export function QuickAddModal({
             <Ionicons name="trash-outline" size={18} color={Colors.roseDark} />
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={handleSubmit} style={[formStyles.primaryBtn, { flex: 1 }]}>
+        <TouchableOpacity onPress={() => handleSubmit()} style={[formStyles.primaryBtn, { flex: 1 }]}>
           <Text style={formStyles.primaryBtnText}>
             {editingTx ? 'Save changes' : 'Save transaction'}
           </Text>

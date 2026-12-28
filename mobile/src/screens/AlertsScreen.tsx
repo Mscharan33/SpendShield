@@ -16,7 +16,7 @@ import { Colors, Shadows } from '../theme';
 import { MerchantBadge } from '../components/MerchantBadge';
 import { EmptyState, FormError, InlineChip, SheetModal, formStyles, ScreenHeader } from '../components/ui';
 import { FadeInUp, animateNext } from '../components/motion';
-import { confirmDestructive } from '../lib/confirm';
+import { confirmAction, confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
 
 interface AlertsScreenProps {
@@ -94,11 +94,15 @@ export function AlertsScreen({
     setSheetOpen(true);
   }
 
-  function handleSave() {
+  function handleSave(confirmed = false) {
     const num = parseAmount(amount);
     if (!name.trim()) return setFormError('Enter the service name.');
     if (num === null) return setFormError('Enter an amount of at least ₹1.');
     if (!isValidISODate(nextDate.trim())) return setFormError('Enter the date as YYYY-MM-DD.');
+    if (editing && !confirmed) {
+      confirmAction('Save changes?', `Update ${editing.name} with the new details.`, 'Save', () => handleSave(true));
+      return;
+    }
     const payload: Subscription = {
       ...editing,
       id: editing?.id ?? generateId('sub'),
@@ -128,8 +132,17 @@ export function AlertsScreen({
   }
 
   function markStatus(sub: Subscription, status: SubscriptionStatus, label: string) {
-    onUpdateSubscription({ ...sub, status });
-    onToast(label);
+    confirmAction(
+      status === 'cancelled' ? 'Confirm cancellation?' : 'Update status?',
+      status === 'cancelled'
+        ? `Mark ${sub.name} as fully cancelled. Only do this once the provider has confirmed it.`
+        : `Change the status of ${sub.name}.`,
+      'Confirm',
+      () => {
+        onUpdateSubscription({ ...sub, status });
+        onToast(label);
+      }
+    );
   }
 
   return (
@@ -257,8 +270,15 @@ export function AlertsScreen({
                       label="Mark paid"
                       onPress={() => {
                         const next = advanceSubscriptionDate(sub);
-                        onUpdateSubscription(next);
-                        onToast(`${sub.name} paid. Next due ${formatShortDate(next.nextPaymentDate)}`);
+                        confirmAction(
+                          'Mark as paid?',
+                          `${sub.name} (${formatINR(sub.amount)}) moves to its next due date, ${formatShortDate(next.nextPaymentDate)}. This does not add an expense.`,
+                          'Mark paid',
+                          () => {
+                            onUpdateSubscription(next);
+                            onToast(`${sub.name} paid. Next due ${formatShortDate(next.nextPaymentDate)}`);
+                          }
+                        );
                       }}
                     />
                   )}
@@ -279,10 +299,12 @@ export function AlertsScreen({
                     <InlineChip
                       tone="sage"
                       label="I used it"
-                      onPress={() => {
-                        onUpdateSubscription({ ...sub, lastUsedDate: today });
-                        onToast(`Marked ${sub.name} as used today`);
-                      }}
+                      onPress={() =>
+                        confirmAction('Mark as used?', `Record that you used ${sub.name} today.`, 'Yes, I used it', () => {
+                          onUpdateSubscription({ ...sub, lastUsedDate: today });
+                          onToast(`Marked ${sub.name} as used today`);
+                        })
+                      }
                     />
                   )}
                   {sub.status === 'cancellation_requested' && (
@@ -366,7 +388,7 @@ export function AlertsScreen({
               <Ionicons name="trash-outline" size={18} color={Colors.roseDark} />
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={handleSave} style={[formStyles.primaryBtn, { flex: 1 }]}>
+          <TouchableOpacity onPress={() => handleSave()} style={[formStyles.primaryBtn, { flex: 1 }]}>
             <Text style={formStyles.primaryBtnText}>{editing ? 'Save changes' : 'Add payment'}</Text>
           </TouchableOpacity>
         </View>
@@ -386,14 +408,22 @@ export function AlertsScreen({
         <TouchableOpacity
           onPress={() => {
             if (!cancelTarget) return;
-            onUpdateSubscription({
-              ...cancelTarget,
-              status: 'cancellation_requested',
-              cancellationRequestedDate: today,
-              cancellationReference: cancelRef.trim() || undefined,
-            });
-            onToast(`Logged cancellation for ${cancelTarget.name}`);
-            setCancelTarget(null);
+            const target = cancelTarget;
+            confirmAction(
+              'Log this cancellation?',
+              `${target.name} will be marked as cancellation requested. You can confirm it later once the provider agrees.`,
+              'Log it',
+              () => {
+                onUpdateSubscription({
+                  ...target,
+                  status: 'cancellation_requested',
+                  cancellationRequestedDate: today,
+                  cancellationReference: cancelRef.trim() || undefined,
+                });
+                onToast(`Logged cancellation for ${target.name}`);
+                setCancelTarget(null);
+              }
+            );
           }}
           style={formStyles.primaryBtn}
         >
@@ -405,7 +435,7 @@ export function AlertsScreen({
 }
 
 const styles = StyleSheet.create({
-  statsCard: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 16 },
+  statsCard: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: Colors.border, paddingVertical: 16 },
   statCol: { flex: 1, paddingHorizontal: 16 },
   statDivider: { borderLeftWidth: 1, borderLeftColor: Colors.border },
   statLabel: { fontSize: 12, color: Colors.muted },
@@ -428,7 +458,7 @@ const styles = StyleSheet.create({
   filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#EDF0F5' },
   filterPillActive: { backgroundColor: Colors.ink },
   filterText: { fontSize: 11.5, fontWeight: '700', color: '#475467', textTransform: 'capitalize' },
-  subCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E3E8EF', padding: 14 },
+  subCard: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: '#E3E8EF', padding: 14 },
   subName: { fontSize: 14, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 },
   subAmt: { fontSize: 14.5, fontWeight: '700', color: '#0F172A' },
   mutedSmall: { fontSize: 11, color: '#667085', marginTop: 1, textTransform: 'capitalize' },

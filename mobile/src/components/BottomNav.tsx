@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavTab } from '../types';
 import { Colors } from '../theme';
 import { GullakIcon } from './BrandIcons';
+import { Avatar } from './ui';
+import { UserProfile } from '../types';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -14,6 +16,7 @@ interface BottomNavProps {
   onSelectTab: (tab: NavTab) => void;
   alertCount?: number;
   overdueLoanCount?: number;
+  profile?: UserProfile;
 }
 
 export function BottomNav({
@@ -21,6 +24,7 @@ export function BottomNav({
   onSelectTab,
   alertCount = 0,
   overdueLoanCount = 0,
+  profile,
 }: BottomNavProps) {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(8, insets.bottom);
@@ -33,6 +37,7 @@ export function BottomNav({
         <NavItem label="Gullak" active={activeTab === 'gullak'} onPress={() => onSelectTab('gullak')} />
         <NavItem label="Payments" icon={activeTab === 'alerts' ? 'calendar' : 'calendar-outline'} active={activeTab === 'alerts'} onPress={() => onSelectTab('alerts')} badge={alertCount} />
         <NavItem label="Lend" icon={activeTab === 'lend' ? 'people' : 'people-outline'} active={activeTab === 'lend'} onPress={() => onSelectTab('lend')} badge={overdueLoanCount} />
+        <NavItem label="Profile" profile={profile} active={activeTab === 'profile'} onPress={() => onSelectTab('profile')} />
       </View>
     </View>
   );
@@ -44,6 +49,7 @@ function NavItem({
   active,
   onPress,
   badge = 0,
+  profile,
 }: {
   label: string;
   /** Left out for the Gullak tab, which draws its own pot icon. */
@@ -51,6 +57,7 @@ function NavItem({
   active: boolean;
   onPress: () => void;
   badge?: number;
+  profile?: UserProfile;
 }) {
   const bounce = useRef(new Animated.Value(1)).current;
   const bar = useRef(new Animated.Value(active ? 1 : 0)).current;
@@ -75,7 +82,11 @@ function NavItem({
     >
       <Animated.View style={[styles.indicator, { opacity: bar, transform: [{ scaleX: bar }] }]} />
       <Animated.View style={[styles.iconWrap, { transform: [{ scale: bounce }] }]}>
-        {icon ? (
+        {profile ? (
+          <View style={[styles.navAvatar, active && { borderColor: Colors.primary }]}>
+            <Avatar name={profile.name} color={profile.avatarColor} photoUri={profile.photoUri} emoji={profile.avatarEmoji} size={22} />
+          </View>
+        ) : icon ? (
           <Ionicons name={icon} size={22} color={active ? Colors.primary : Colors.muted} />
         ) : (
           <GullakIcon size={24} color={active ? Colors.primary : Colors.muted} />
@@ -99,6 +110,7 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', paddingVertical: 2 },
   indicator: { position: 'absolute', top: -6, width: 28, height: 3, borderRadius: 2, backgroundColor: Colors.primary },
   iconWrap: { width: 36, height: 26, alignItems: 'center', justifyContent: 'center' },
+  navAvatar: { borderWidth: 2, borderColor: 'transparent', borderRadius: 999 },
   badge: { position: 'absolute', top: -2, right: 2, minWidth: 15, height: 15, borderRadius: 8, paddingHorizontal: 3, backgroundColor: Colors.rose, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '700' },
   label: { fontSize: 11, color: Colors.muted, marginTop: 2 },

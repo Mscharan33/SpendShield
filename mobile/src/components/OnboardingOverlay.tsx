@@ -88,7 +88,7 @@ export function OnboardingOverlay({ open, setup = false, onFinish }: OnboardingO
     }
     setStep(0);
     onFinish({
-      name: name.trim() || 'there',
+      name: name.trim() || 'Friend',
       persona,
       monthlyBudget: monthlyBudget ?? Number(DEFAULT_BUDGET[persona]),
       sample,
