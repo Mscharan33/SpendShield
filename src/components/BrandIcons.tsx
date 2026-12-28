@@ -86,7 +86,7 @@ export function GullakIcon({
   );
 }
 
-/** App mark: a white shield holding a rupee sign, on cobalt blue. */
+/** App mark: a white gullak (clay savings pot) with a gold coin, on cobalt blue. */
 export function SpendShieldLogo({ size = 34 }: { size?: number }) {
   return (
     <div
@@ -94,19 +94,17 @@ export function SpendShieldLogo({ size = 34 }: { size?: number }) {
       className="relative flex items-center justify-center bg-[#2F5BEA] shrink-0"
       aria-hidden="true"
     >
-      <svg viewBox="0 0 28 28" className="w-[78%] h-[78%]" fill="none">
-        <path
-          d="M14 3L23.5 6.6V13.6C23.5 19 19.6 23.4 14 25.6C8.4 23.4 4.5 19 4.5 13.6V6.6L14 3Z"
-          fill="#FFFFFF"
-        />
-        <path
-          d="M10.6 9.6H17.4M10.6 12.6H17.4M10.6 9.6H12.8C15.8 9.6 15.8 15.4 12.8 15.4H10.6L16.2 20.4"
-          stroke="#1E3FB8"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="22.6" cy="5.6" r="2.6" fill="#F5A524" stroke="#2F5BEA" strokeWidth="1.2" />
+      <svg viewBox="9 6 102 102" className="w-[86%] h-[86%]" fill="none">
+        <circle cx="60" cy="62" r="50" fill="#4673EE" />
+        <path d="M46 48H74C90 55 96 69 93 83C90 97 78 104 66 105H54C42 104 30 97 27 83C24 69 30 55 46 48Z" fill="#FFFFFF" />
+        <path d="M46 48H55C42 57 36 70 38 85C39.5 94 44 100 51 104C39 102 29 95 27 83C24 69 30 55 46 48Z" fill="#E6ECFE" />
+        <path d="M30 75C44 82 76 82 90 75" stroke="#B7C7F8" strokeWidth="3" strokeLinecap="round" />
+        <path d="M32 88C46 94 74 94 88 88" stroke="#CCD8FA" strokeWidth="2" strokeLinecap="round" />
+        <path d="M44 36C44 31 50 28 60 28C70 28 76 31 76 36V42H44V36Z" fill="#142B85" />
+        <rect x="40" y="39" width="40" height="9" rx="4.5" fill="#0F2272" />
+        <rect x="52" y="42" width="16" height="3" rx="1.5" fill="#050E36" />
+        <circle cx="60" cy="18" r="9" fill="#F5A524" stroke="#C98100" strokeWidth="1.6" />
+        <circle cx="60" cy="18" r="5.4" stroke="#FFD580" strokeWidth="1.3" />
       </svg>
     </div>
   );

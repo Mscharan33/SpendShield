@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { PressableScale as TouchableOpacity } from '../components/motion';
 import { Ionicons } from '@expo/vector-icons';
-import { AppState, GoalContribution, GoalStatus, SavingsGoal } from '../types';
+import { AppState, GoalContribution, GoalStatus, SavingsChallenge, SavingsGoal } from '../types';
+import { ChallengeCard, ChallengeModal } from './ChallengeScreen';
 import { computeGoalSaved, computeGullakSummary } from '../lib/finance';
 import {
   addDaysISO,
@@ -49,6 +50,7 @@ interface GullakScreenProps {
   onUpdateGoal: (goal: SavingsGoal) => void;
   onDeleteGoal: (goalId: string) => void;
   onAddContribution: (goalId: string, contribution: GoalContribution) => boolean;
+  onChallengeChange: (next: SavingsChallenge | undefined) => void;
   onToast: (message: string) => void;
 }
 
@@ -70,8 +72,10 @@ export function GullakScreen({
   onUpdateGoal,
   onDeleteGoal,
   onAddContribution,
+  onChallengeChange,
   onToast,
 }: GullakScreenProps) {
+  const [challengeOpen, setChallengeOpen] = useState(false);
   const [filter, setFilter] = useState<'all' | GoalStatus>('all');
   const [goalSheetOpen, setGoalSheetOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
@@ -257,6 +261,8 @@ export function GullakScreen({
       </View>
 
       <View style={styles.body}>
+        <ChallengeCard challenge={state.challenge} onOpen={() => setChallengeOpen(true)} />
+
         {/* Growth Sparkline */}
         <View style={[styles.card, Shadows.card]}>
           <View style={styles.rowBetween}>
@@ -432,6 +438,14 @@ export function GullakScreen({
           );
         })}
       </View>
+
+      <ChallengeModal
+        open={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        challenge={state.challenge}
+        onChange={onChallengeChange}
+        onToast={onToast}
+      />
 
       {/* Create/Edit Goal */}
       <SheetModal open={goalSheetOpen} onClose={() => setGoalSheetOpen(false)} title={editingGoal ? 'Edit savings goal' : 'Create a Gullak goal'}>

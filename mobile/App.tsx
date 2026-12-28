@@ -10,6 +10,7 @@ import {
   LoanRecord,
   NavTab,
   Repayment,
+  SavingsChallenge,
   SavingsGoal,
   Subscription,
   Transaction,
@@ -324,6 +325,10 @@ function SpendShieldApp() {
     return Boolean(completes);
   }
 
+  function handleChallengeChange(next: SavingsChallenge | undefined) {
+    setState((prev) => (prev ? { ...prev, challenge: next } : prev));
+  }
+
   function handleAddSubscription(sub: Subscription) {
     const [next] = rollForwardSubscriptions([sub]);
     setState((prev) => (prev ? { ...prev, subscriptions: [next, ...prev.subscriptions] } : prev));
@@ -445,6 +450,7 @@ function SpendShieldApp() {
           onUpdateGoal={handleUpdateGoal}
           onDeleteGoal={handleDeleteGoal}
           onAddContribution={handleAddContribution}
+          onChallengeChange={handleChallengeChange}
           onToast={showToast}
         />
       </Pane>

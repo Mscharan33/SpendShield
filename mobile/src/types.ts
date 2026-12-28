@@ -177,6 +177,28 @@ export interface UserProfile {
   phone?: string;
 }
 
+/** One confirmed deposit into the 365-day challenge. */
+export interface ChallengeDeposit {
+  id: string;
+  amount: number; // whole rupees
+  date: string; // YYYY-MM-DD, the day the money was put aside
+  /** Challenge day (1-365) this deposit was confirmed for, when it falls inside the challenge. */
+  day?: number;
+  note?: string;
+}
+
+export interface SavingsChallenge {
+  id: string;
+  startDate: string; // YYYY-MM-DD, day 1
+  status: 'active' | 'paused';
+  pausedOn?: string; // YYYY-MM-DD, set while paused
+  /** Smart plan: suggested daily deposit during the first planDays days. */
+  planDaily: number;
+  planDays: number;
+  deposits: ChallengeDeposit[];
+  createdAt: string;
+}
+
 export interface AppState {
   version: number;
   profile: UserProfile;
@@ -186,4 +208,6 @@ export interface AppState {
   goals: SavingsGoal[];
   subscriptions: Subscription[];
   loans: LoanRecord[];
+  /** The 365-day Smart Savings Challenge, once the user starts it. */
+  challenge?: SavingsChallenge;
 }
