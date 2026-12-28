@@ -1,0 +1,12 @@
+{
+  "name": "spendshield-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small proxy that keeps the Sarvam API key off the phone",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test.js"
+  },
+  "engines": { "node": ">=18" }
+}

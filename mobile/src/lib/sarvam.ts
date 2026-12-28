@@ -22,7 +22,7 @@ async function postSarvam<T>(path: string, prefix: string, body: object): Promis
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch(`${SARVAM_BASE_URL}${path}`, {
+    const res = await fetch(`${getBaseUrl()}${path}`, {
       method: 'POST',
       headers,
       body: isForm ? (body as FormData) : JSON.stringify(body),
@@ -76,12 +76,32 @@ export function getSarvamApiKey(): string {
   return (process.env.EXPO_PUBLIC_SARVAM_API_KEY ?? '').trim();
 }
 
+/** Address of the SpendShield proxy (see server/). When set, the Sarvam key never lives in the app. */
+export function getProxyUrl(): string {
+  return (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+}
+
+function usingProxy(): boolean {
+  return getProxyUrl().length > 0;
+}
+
+function getBaseUrl(): string {
+  return usingProxy() ? getProxyUrl() : SARVAM_BASE_URL;
+}
+
 export function isSarvamConfigured(): boolean {
+  if (usingProxy()) return true;
   const key = getSarvamApiKey();
   return key.length > 0 && !key.includes('your_indus_api_key');
 }
 
 function getHeaders(): Record<string, string> {
+  if (usingProxy()) {
+    return {
+      'Content-Type': 'application/json',
+      'x-app-token': (process.env.EXPO_PUBLIC_APP_TOKEN ?? '').trim(),
+    };
+  }
   const apiKey = getSarvamApiKey();
   if (!apiKey || apiKey.includes('your_indus_api_key')) {
     throw new Error(
@@ -97,8 +117,13 @@ function getHeaders(): Record<string, string> {
 function friendlyError(prefix: string, status: number, errText: string, statusText: string): Error {
   if (status === 401 || status === 403) {
     return new Error(
-      `${prefix}: Invalid or unauthorized API key. Check EXPO_PUBLIC_SARVAM_API_KEY in mobile/.env.`
+      usingProxy()
+        ? `${prefix}: The server did not accept this app. Check EXPO_PUBLIC_APP_TOKEN in mobile/.env matches APP_TOKEN on the server.`
+        : `${prefix}: Invalid or unauthorized API key. Check EXPO_PUBLIC_SARVAM_API_KEY in mobile/.env.`
     );
+  }
+  if (status === 503) {
+    return new Error(`${prefix}: The AI server is not set up yet. Please try again later.`);
   }
   if (status === 429) {
     return new Error(`${prefix}: Rate limit reached. Please wait a few seconds and try again.`);

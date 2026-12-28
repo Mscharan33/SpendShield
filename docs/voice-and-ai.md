@@ -2,7 +2,7 @@
 
 **Code:** `mobile/src/lib/sarvam.ts`, `src/lib/audio.ts`, `src/components/QuickAddModal.tsx`, `src/components/SarvamCoachModal.tsx`
 
-Needs `EXPO_PUBLIC_SARVAM_API_KEY` in `mobile/.env` (gitignored). Without it these features show a hint instead of working.
+Needs either the proxy (`EXPO_PUBLIC_API_BASE_URL` and `EXPO_PUBLIC_APP_TOKEN`, see [`server/`](../server/README.md)) or, for local development, `EXPO_PUBLIC_SARVAM_API_KEY` in `mobile/.env` (gitignored). Without either, these features show a hint instead of working.
 
 | Feature | Sarvam product | Where |
 |---|---|---|
@@ -16,4 +16,4 @@ Needs `EXPO_PUBLIC_SARVAM_API_KEY` in `mobile/.env` (gitignored). Without it the
 Only what the user chooses to send: the typed Smart Fill text, a voice recording, or a coach question with a short summary of their ledger. Nothing else.
 
 ## Known limit
-The API key is bundled into the app build, so a public release needs a small backend that holds the key. Rotate the key after the hackathon.
+With the proxy, the Sarvam key stays on the server. A build that uses `EXPO_PUBLIC_SARVAM_API_KEY` carries the key inside the app, so use that only for local development. Rotate the key after the hackathon.

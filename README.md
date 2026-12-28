@@ -40,6 +40,7 @@ SpendShield/
 │       ├── lib/            # finance.ts, format.ts, storage.ts (AsyncStorage)
 │       ├── components/     # BottomNav, BrandIcons, MerchantBadge, ui & modals
 │       └── screens/        # Home, Leaks, Gullak, Alerts (Payments), Lend
+├── server/                 # Small proxy that keeps the Sarvam key off the phone
 ├── docs/                   # One page per module
 ├── demo/                   # Demo video and GIF
 ├── src/                    # Original Web app (React 18 + Vite 6 + Tailwind v4)
@@ -111,11 +112,20 @@ npm run build       # Type-check and production build
 
 ## Environment Variables
 
-Never commit your API key. When wiring Sarvam AI endpoints, copy `.env.example` to `.env`:
+Never commit your API key. For a build you share, run the [proxy in `server/`](server/README.md) so the key stays on the server, and set in `mobile/.env`:
+
+```env
+EXPO_PUBLIC_API_BASE_URL=https://your-proxy.example.com
+EXPO_PUBLIC_APP_TOKEN=the_same_value_as_APP_TOKEN_on_the_server
+```
+
+For local development only, you can call Sarvam directly by copying `mobile/.env.example` to `mobile/.env` and setting:
 
 ```env
 EXPO_PUBLIC_SARVAM_API_KEY=your_indus_api_key_here
 ```
+
+A key set this way is bundled into the app, so do not ship a build that contains it.
 
 Get your key from [Sarvam Indus](https://indus.sarvam.ai/key-management).
 
