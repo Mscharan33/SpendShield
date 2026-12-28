@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, BackHandler, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, BackHandler, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -18,6 +18,13 @@ import {
 } from './src/types';
 import { createEmptyState, createSeedState } from './src/data/seed';
 import { loadState, saveState } from './src/lib/storage';
+import {
+  DEFAULT_CASH_REMINDER_HOUR,
+  addCashReminderTapListener,
+  configureNotificationHandler,
+  syncNightlyCashReminder,
+} from './src/lib/notifications';
+import { todayISO } from './src/lib/format';
 import {
   computeGoalSaved,
   computeLoanSummary,
@@ -39,6 +46,14 @@ import { AlertsScreen } from './src/screens/AlertsScreen';
 import { LendScreen } from './src/screens/LendScreen';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ToastContext } from './src/components/ui';
+import { Pane } from './src/components/motion';
+import { haptics } from './src/lib/haptics';
+
+// Keep layouts intact when the phone's font size is set very large.
+(Text as any).defaultProps = { ...((Text as any).defaultProps ?? {}), maxFontSizeMultiplier: 1.3 };
+(TextInput as any).defaultProps = { ...((TextInput as any).defaultProps ?? {}), maxFontSizeMultiplier: 1.3 };
+
+configureNotificationHandler();
 
 function SpendShieldApp() {
   const [state, setState] = useState<AppState | null>(null);
@@ -46,6 +61,8 @@ function SpendShieldApp() {
 
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddType, setQuickAddType] = useState<TransactionType>('expense');
+  const [quickAddPaymentMethod, setQuickAddPaymentMethod] =
+    useState<Transaction['paymentMethod']>();
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -89,13 +106,35 @@ function SpendShieldApp() {
     return () => sub.remove();
   }, [activeTab]);
 
+  // Open Quick Add pre-set to Cash when the user taps the nightly reminder.
+  useEffect(() => {
+    return addCashReminderTapListener(() => {
+      setActiveTab('home');
+      setEditingTx(null);
+      setQuickAddType('expense');
+      setQuickAddPaymentMethod('Cash');
+      setQuickAddOpen(true);
+    });
+  }, []);
+
+  const reminderEnabled = state?.profile.cashReminder?.enabled ?? true;
+  const reminderHour = state?.profile.cashReminder?.hour ?? DEFAULT_CASH_REMINDER_HOUR;
+  const onboarded = state?.profile.hasCompletedOnboarding ?? false;
+
+  useEffect(() => {
+    if (!state || !onboarded) return;
+    syncNightlyCashReminder(reminderEnabled, reminderHour).catch(() => {});
+  }, [Boolean(state), onboarded, reminderEnabled, reminderHour]);
+
   function showToast(message: string) {
+    if (/could not|failed|error|invalid/i.test(message)) haptics.warning();
+    else haptics.success();
     setToast(message);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     Animated.timing(toastOpacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
     toastTimer.current = setTimeout(() => {
-      Animated.timing(toastOpacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => {
-        setToast(null);
+      Animated.timing(toastOpacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(({ finished }) => {
+        if (finished) setToast(null);
       });
     }, Math.max(2600, message.length * 60));
   }
@@ -109,7 +148,7 @@ function SpendShieldApp() {
   if (!state) {
     return (
       <View style={styles.loader}>
-        <ActivityIndicator size="large" color={Colors.terracotta} />
+        <ActivityIndicator size="large" color={Colors.primary} />
         <Text style={styles.loaderText}>Loading SpendShield…</Text>
       </View>
     );
@@ -176,6 +215,11 @@ function SpendShieldApp() {
   }
 
   function handleDeleteAccount(id: string) {
+    const used = state?.transactions.filter((t) => t.accountId === id || t.toAccountId === id).length ?? 0;
+    if (used > 0) {
+      showToast(`This account has ${used} transactions. Delete or move them first.`);
+      return;
+    }
     setState((prev) =>
       prev ? { ...prev, accounts: prev.accounts.filter((a) => a.id !== id) } : prev
     );
@@ -269,21 +313,43 @@ function SpendShieldApp() {
     showToast('Profile saved');
   }
 
+  function handleDismissCashReminder() {
+    const today = todayISO();
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            profile: {
+              ...prev.profile,
+              cashReminder: {
+                enabled: prev.profile.cashReminder?.enabled ?? true,
+                hour: prev.profile.cashReminder?.hour ?? DEFAULT_CASH_REMINDER_HOUR,
+                lastDismissedDate: today,
+              },
+            },
+          }
+        : prev
+    );
+    showToast('Got it — we will check again tomorrow night');
+  }
+
   return (
     <ToastContext.Provider value={toast}>
     <View style={styles.root}>
       <StatusBar style="dark" />
 
-      {activeTab === 'home' && (
+      <Pane active={activeTab === 'home'}>
         <HomeScreen
           state={state}
           alertCount={alertBadgeCount}
           onNavigate={setActiveTab}
-          onOpenQuickAdd={(defaultType = 'expense') => {
+          onOpenQuickAdd={(defaultType = 'expense', defaultPaymentMethod) => {
             setEditingTx(null);
             setQuickAddType(defaultType);
+            setQuickAddPaymentMethod(defaultPaymentMethod);
             setQuickAddOpen(true);
           }}
+          onDismissCashReminder={handleDismissCashReminder}
           onOpenAccounts={() => setAccountsOpen(true)}
           onOpenProfile={() => setProfileOpen(true)}
           onOpenCoach={() => setCoachOpen(true)}
@@ -301,9 +367,9 @@ function SpendShieldApp() {
             );
           }}
         />
-      )}
+      </Pane>
 
-      {activeTab === 'leaks' && (
+      <Pane active={activeTab === 'leaks'}>
         <LeaksScreen
           state={state}
           onInspectMerchant={setInspectMerchant}
@@ -313,9 +379,9 @@ function SpendShieldApp() {
           }}
           onSaveBudget={handleSaveBudget}
         />
-      )}
+      </Pane>
 
-      {activeTab === 'gullak' && (
+      <Pane active={activeTab === 'gullak'}>
         <GullakScreen
           state={state}
           onAddGoal={handleAddGoal}
@@ -324,9 +390,9 @@ function SpendShieldApp() {
           onAddContribution={handleAddContribution}
           onToast={showToast}
         />
-      )}
+      </Pane>
 
-      {activeTab === 'alerts' && (
+      <Pane active={activeTab === 'alerts'}>
         <AlertsScreen
           state={state}
           onAddSubscription={handleAddSubscription}
@@ -334,9 +400,9 @@ function SpendShieldApp() {
           onDeleteSubscription={handleDeleteSubscription}
           onToast={showToast}
         />
-      )}
+      </Pane>
 
-      {activeTab === 'lend' && (
+      <Pane active={activeTab === 'lend'}>
         <LendScreen
           state={state}
           onAddLoan={handleAddLoan}
@@ -344,7 +410,7 @@ function SpendShieldApp() {
           onAddRepayment={handleAddRepayment}
           onToast={showToast}
         />
-      )}
+      </Pane>
 
       <BottomNav
         activeTab={activeTab}
@@ -358,9 +424,11 @@ function SpendShieldApp() {
         onClose={() => {
           setQuickAddOpen(false);
           setEditingTx(null);
+          setQuickAddPaymentMethod(undefined);
         }}
         accounts={state.accounts}
         defaultType={quickAddType}
+        defaultPaymentMethod={quickAddPaymentMethod}
         editingTx={editingTx}
         onSave={handleSaveTransaction}
         onDelete={handleDeleteTransaction}
@@ -390,6 +458,8 @@ function SpendShieldApp() {
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
         profile={state.profile}
+        transactions={state.transactions}
+        accounts={state.accounts}
         onUpdateProfile={handleUpdateProfile}
         onOpenAccounts={() => setAccountsOpen(true)}
         onLoadEmptyState={() => {
@@ -407,13 +477,24 @@ function SpendShieldApp() {
 
       <OnboardingOverlay
         open={onboardingOpen}
-        onFinish={() => {
+        setup={!(state.profile.hasCompletedOnboarding)}
+        onFinish={(setup) => {
           setOnboardingOpen(false);
-          setState((prev) =>
-            prev
-              ? { ...prev, profile: { ...prev.profile, hasCompletedOnboarding: true } }
-              : prev
-          );
+          setState((prev) => {
+            if (!prev) return prev;
+            if (!setup) return { ...prev, profile: { ...prev.profile, hasCompletedOnboarding: true } };
+            const base = setup.sample ? createSeedState() : createEmptyState(setup.name, setup.persona);
+            return {
+              ...base,
+              profile: {
+                ...base.profile,
+                name: setup.name,
+                persona: setup.persona,
+                monthlyBudget: setup.monthlyBudget,
+                hasCompletedOnboarding: true,
+              },
+            };
+          });
         }}
       />
 
@@ -464,13 +545,13 @@ const styles = StyleSheet.create({
   loaderText: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: Colors.terracottaDark,
+    color: Colors.primaryDark,
   },
   toast: {
     position: 'absolute',
     alignSelf: 'center',
     maxWidth: '90%',
-    backgroundColor: '#17191C',
+    backgroundColor: '#0F172A',
     borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 10,

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PressableScale as TouchableOpacity } from './motion';
 import { Ionicons } from '@expo/vector-icons';
 import { Account, AccountPurpose, AccountType, AppState, Transaction } from '../types';
 import {
@@ -121,7 +122,7 @@ export function AccountsModal({
       type,
       purpose,
       openingBalance: balance,
-      color: type === 'cash' ? '#D8A64E' : type === 'wallet' ? '#66845A' : '#B4532F',
+      color: type === 'cash' ? '#D8A64E' : type === 'wallet' ? '#66845A' : '#2F5BEA',
     });
     onToast(`Added account "${name.trim()}"`);
     setName('');
@@ -177,7 +178,7 @@ export function AccountsModal({
                         : 'business-outline'
                     }
                     size={18}
-                    color={Colors.terracottaDark}
+                    color={Colors.primaryDark}
                   />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -308,7 +309,7 @@ export function AccountsModal({
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={formStyles.label}>Paste bank CSV</Text>
             <TouchableOpacity onPress={() => setCsvText(SAMPLE_CSV)}>
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: Colors.terracottaDark }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: Colors.primaryDark }}>
                 Load sample CSV
               </Text>
             </TouchableOpacity>
@@ -362,7 +363,7 @@ export function AccountsModal({
                     style={{
                       fontSize: 11.5,
                       fontWeight: '700',
-                      color: r.type === 'income' ? Colors.sage : Colors.terracottaDark,
+                      color: r.type === 'income' ? Colors.sage : Colors.primaryDark,
                     }}
                   >
                     {r.type === 'income' ? '+' : '-'}
@@ -406,7 +407,7 @@ export function AccountsModal({
 const styles = StyleSheet.create({
   segment: {
     flexDirection: 'row',
-    backgroundColor: '#EEEEEB',
+    backgroundColor: '#EDF0F5',
     borderRadius: 999,
     padding: 4,
     gap: 4,
@@ -429,12 +430,12 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: Colors.terracottaSoft,
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   accName: { fontSize: 14, fontWeight: '700', color: Colors.inkSlate },
-  accMeta: { fontSize: 11.5, color: '#6B6F76', marginTop: 2 },
+  accMeta: { fontSize: 11.5, color: '#667085', marginTop: 2 },
   accBal: { fontSize: 14.5, fontWeight: '700', color: Colors.inkSlate },
   pill: {
     paddingHorizontal: 12,
@@ -442,7 +443,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: Colors.surfacePill,
   },
-  pillActive: { backgroundColor: Colors.terracotta },
-  pillText: { fontSize: 12, fontWeight: '600', color: '#4A4E55' },
+  pillActive: { backgroundColor: Colors.primary },
+  pillText: { fontSize: 12, fontWeight: '600', color: '#475467' },
   pillTextActive: { color: '#FFFFFF' },
 });

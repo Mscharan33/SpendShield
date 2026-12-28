@@ -10,8 +10,8 @@ export function MoneyNumber({
   compact = false,
   suffix,
   sign = '',
-  className = 'text-[34px] font-bold tracking-[-0.035em] text-[#292522]',
-  symbolClassName = 'text-[0.62em] font-semibold text-[#6C645C] align-top mr-[2px]',
+  className = 'text-[34px] font-bold tracking-[-0.035em] text-[#0F172A]',
+  symbolClassName = 'text-[0.62em] font-semibold text-[#5A616E] align-top mr-[2px]',
   animKey,
 }: {
   amount: number;
@@ -38,7 +38,7 @@ export function MoneyNumber({
       <span className={symbolClassName}>₹</span>
       <span>{formatted}</span>
       {suffix && (
-        <span className="text-[12px] font-medium text-[#8C8279] ml-1.5 tracking-normal">
+        <span className="text-[12px] font-medium text-[#717D94] ml-1.5 tracking-normal">
           {suffix}
         </span>
       )}
@@ -62,12 +62,12 @@ export function InlineChip({
 }) {
   const toneCls =
     tone === 'solid'
-      ? 'bg-[#292522] text-[#FFF7ED] hover:bg-[#3A342F]'
+      ? 'bg-[#0F172A] text-[#F2F5FF] hover:bg-[#2F333A]'
       : tone === 'sage'
-      ? 'bg-[#ECF2E8] text-[#49633F] hover:bg-[#E1ECDA]'
+      ? 'bg-[#EAF3EE] text-[#2F6B4F] hover:bg-[#E1ECDA]'
       : tone === 'neutral'
-      ? 'bg-[#F2EDE6] text-[#292522] hover:bg-[#E7E0D6]'
-      : 'bg-[#F7E8DE] text-[#9E4529] hover:bg-[#F0D9CA]';
+      ? 'bg-[#EDF0F5] text-[#0F172A] hover:bg-[#DADDE3]'
+      : 'bg-[#E4EAFE] text-[#1E3FB8] hover:bg-[#D5DEFB]';
 
   return (
     <button
@@ -85,8 +85,8 @@ export function InlineChip({
  */
 export function PillProgressBar({
   percent,
-  color = '#C65D35',
-  trackColor = '#EFE9E0',
+  color = '#2F5BEA',
+  trackColor = '#E4E6EB',
   height = 'h-3.5',
 }: {
   percent: number;
@@ -109,13 +109,13 @@ export function PillProgressBar({
 }
 
 /**
- * Finma Model #1252 — Borderless canvas KPI tile used directly on #FAF8F4.
+ * Finma Model #1252 — Borderless canvas KPI tile used directly on #F4F6F9.
  */
 export function CanvasKPI({
   label,
   amount,
   suffix,
-  amountColor = 'text-[#292522]',
+  amountColor = 'text-[#0F172A]',
   compact = false,
   onClick,
 }: {
@@ -133,7 +133,7 @@ export function CanvasKPI({
       onClick={onClick}
       className={`text-left min-w-0 ${onClick ? 'cursor-pointer group' : ''}`}
     >
-      <p className="text-[11.5px] font-medium text-[#7A7169] leading-tight mb-1.5 truncate">
+      <p className="text-[11.5px] font-medium text-[#667085] leading-tight mb-1.5 truncate">
         {label}
       </p>
       <MoneyNumber

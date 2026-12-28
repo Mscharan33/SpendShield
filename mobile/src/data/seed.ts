@@ -38,7 +38,19 @@ export function createEmptyState(name = 'Sai', persona: UserPersona = 'IT Employ
       hasCompletedOnboarding: true,
       joinedDate: todayISO(),
     },
-    accounts: [],
+    // One cash account so Quick Add works from the very first entry.
+    accounts: [
+      {
+        id: 'acc_cash',
+        name: 'Cash Wallet',
+        institution: 'Physical Cash',
+        type: 'cash',
+        purpose: 'Cash Wallet',
+        openingBalance: 0,
+        color: '#D8A64E',
+        isPrimary: true,
+      },
+    ],
     transactions: [],
     budgets: [
       { category: 'Food & Dining', limit: 6000 },
@@ -84,7 +96,7 @@ export function createSeedState(): AppState {
         type: 'bank',
         purpose: 'Salary',
         openingBalance: 16200,
-        color: '#C65D35',
+        color: '#2F5BEA',
         isPrimary: true,
         notes: 'Primary salary & rent account',
       },

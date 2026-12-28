@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from '../types';
-import { createSeedState } from '../data/seed';
+import { createEmptyState, createSeedState } from '../data/seed';
 import { rollForwardSubscriptions } from './finance';
 
 const STORAGE_KEY = 'spendshield_mvp_state_v1';
@@ -24,8 +24,9 @@ export interface LoadResult {
 }
 
 function firstRunState(): AppState {
-  const seed = createSeedState();
-  return { ...seed, profile: { ...seed.profile, hasCompletedOnboarding: false } };
+  // A new install starts empty. The welcome tour offers sample data if the user wants a look around.
+  const empty = createEmptyState('', 'IT Employee');
+  return { ...empty, profile: { ...empty.profile, hasCompletedOnboarding: false } };
 }
 
 export async function loadState(): Promise<LoadResult> {

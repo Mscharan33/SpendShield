@@ -241,12 +241,37 @@ export async function askGullakCoach(
   return reply;
 }
 
+export type PaymentMethod = 'UPI' | 'Card' | 'Cash' | 'NetBanking' | 'Auto-Pay' | 'Wallet';
+
+const VALID_PAYMENT_METHODS: PaymentMethod[] = [
+  'UPI',
+  'Card',
+  'Cash',
+  'NetBanking',
+  'Auto-Pay',
+  'Wallet',
+];
+
+function normalizePaymentMethod(raw: unknown, fallbackText: string): PaymentMethod | undefined {
+  if (typeof raw === 'string') {
+    const cleaned = raw.trim().toLowerCase();
+    const match = VALID_PAYMENT_METHODS.find((m) => m.toLowerCase() === cleaned);
+    if (match) return match;
+  }
+  const text = fallbackText.toLowerCase();
+  if (/\b(cash|nakad|naqad|notes?|coins?)\b/.test(text)) return 'Cash';
+  if (/\b(upi|gpay|google pay|phonepe|paytm|bhim)\b/.test(text)) return 'UPI';
+  if (/\b(card|debit|credit|visa|mastercard|rupay)\b/.test(text)) return 'Card';
+  return undefined;
+}
+
 export interface ParsedExpenseDraft {
   type: TransactionType;
   amount: number;
   merchant: string;
   category: string;
   isNecessary: boolean;
+  paymentMethod?: PaymentMethod;
   note?: string;
 }
 
@@ -269,7 +294,8 @@ export async function parseNaturalExpense(rawText: string): Promise<ParsedExpens
         content: [
           'Extract a single Indian personal finance transaction from English, Hinglish, or Indian-language text.',
           'Respond ONLY with a valid JSON object matching this schema (no markdown, no explanation):',
-          '{"type":"expense"|"income"|"transfer","amount":number,"merchant":string,"category":string,"isNecessary":boolean,"note":string}',
+          '{"type":"expense"|"income"|"transfer","amount":number,"merchant":string,"category":string,"isNecessary":boolean,"paymentMethod":"UPI"|"Card"|"Cash"|"NetBanking"|"Auto-Pay"|"Wallet"|null,"note":string}',
+          'Set paymentMethod only if mentioned or clearly implied (e.g. cash/nakad -> Cash, gpay/phonepe/paytm/upi -> UPI, debit/credit/card -> Card); otherwise null.',
           'Allowed expense categories: Food & Dining, Groceries, Transport, Shopping, Subscriptions, Bills & Utilities, Rent & Housing, Health, Education, Entertainment, Personal Care, Travel, Miscellaneous.',
           'Allowed income categories: Salary, Pocket Money, Freelance, Refund, Interest, Gift, Other Income.',
         ].join(' '),
@@ -302,6 +328,7 @@ export async function parseNaturalExpense(rawText: string): Promise<ParsedExpens
     merchant: String(parsed.merchant ?? 'Entry').trim() || 'Entry',
     category: normalizeCategory(parsed.category, normalizedType),
     isNecessary: Boolean(parsed.isNecessary),
+    paymentMethod: normalizePaymentMethod(parsed.paymentMethod, rawText),
     note: parsed.note ? String(parsed.note).trim() : rawText.trim(),
   };
 }

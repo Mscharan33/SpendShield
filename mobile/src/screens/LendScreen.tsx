@@ -4,9 +4,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { PressableScale as TouchableOpacity } from '../components/motion';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { AppState, ComputedLoanStatus, LoanDirection, LoanRecord, Repayment } from '../types';
@@ -19,6 +19,7 @@ import {
 import { addDaysISO, formatINR, formatLongDate, formatShortDate, generateId, todayISO } from '../lib/format';
 import { Colors, Shadows } from '../theme';
 import { EmptyState, FormError, InlineChip, SheetModal, formStyles, ScreenHeader } from '../components/ui';
+import { FadeInUp, animateNext } from '../components/motion';
 import { confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
 
@@ -32,8 +33,8 @@ interface LendScreenProps {
 
 const STATUS_META: Record<ComputedLoanStatus, { label: string; bg: string; fg: string }> = {
   fully_paid: { label: 'Settled', bg: '#66845A', fg: '#FFFFFF' },
-  partially_paid: { label: 'Partial', bg: '#D8A64E', fg: '#17191C' },
-  pending: { label: 'Pending', bg: '#EEEEEB', fg: '#4A4E55' },
+  partially_paid: { label: 'Partial', bg: '#D8A64E', fg: '#0F172A' },
+  pending: { label: 'Pending', bg: '#EDF0F5', fg: '#475467' },
   overdue: { label: 'Overdue', bg: '#B43C2E', fg: '#FFFFFF' },
 };
 
@@ -148,7 +149,10 @@ export function LendScreen({
         {(['lent', 'borrowed'] as const).map((d, i) => (
           <TouchableOpacity
             key={d}
-            onPress={() => setDirection(d)}
+            onPress={() => {
+              animateNext();
+              setDirection(d);
+            }}
             style={[styles.statCol, i > 0 && styles.statDivider]}
             accessibilityRole="button"
             accessibilityState={{ selected: direction === d }}
@@ -168,11 +172,11 @@ export function LendScreen({
 
       <View style={styles.body}>
         <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={16} color="#8E9299" />
+          <Ionicons name="search-outline" size={16} color="#7A8394" />
           <TextInput
             style={styles.searchInput}
             placeholder="Search person or purpose…"
-            placeholderTextColor="#8E9299"
+            placeholderTextColor="#7A8394"
             value={search}
             onChangeText={setSearch}
           />
@@ -189,7 +193,10 @@ export function LendScreen({
             ].map((s) => (
               <TouchableOpacity
                 key={s.id}
-                onPress={() => setStatusFilter(s.id as typeof statusFilter)}
+                onPress={() => {
+                  animateNext();
+                  setStatusFilter(s.id as typeof statusFilter);
+                }}
                 style={[styles.filterPill, statusFilter === s.id && styles.filterPillActive]}
               >
                 <Text style={[styles.filterText, statusFilter === s.id && { color: '#FFFFFF' }]}>{s.label}</Text>
@@ -214,17 +221,17 @@ export function LendScreen({
           />
         )}
 
-        {filteredLoans.map((loan) => {
+        {filteredLoans.map((loan, loanIndex) => {
           const status = computeLoanStatus(loan);
           const meta = STATUS_META[status];
           const repaid = computeLoanRepaid(loan);
           const out = computeLoanOutstanding(loan);
           const initials = loan.personName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
           return (
-            <View key={loan.id} style={styles.loanCard}>
+            <FadeInUp key={loan.id} delay={Math.min(loanIndex, 6) * 60} style={styles.loanCard}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={[styles.avatar, { backgroundColor: status === 'fully_paid' ? Colors.sageSoft : '#F5EDE3' }]}>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: status === 'fully_paid' ? Colors.sage : '#964325' }}>
+                <View style={[styles.avatar, { backgroundColor: status === 'fully_paid' ? Colors.sageSoft : '#E4EAFE' }]}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: status === 'fully_paid' ? Colors.sage : '#1E3FB8' }}>
                     {initials}
                   </Text>
                 </View>
@@ -250,7 +257,7 @@ export function LendScreen({
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.mutedSmall}>Balance</Text>
-                  <Text style={[styles.stripVal, { color: '#964325' }]}>{formatINR(out)}</Text>
+                  <Text style={[styles.stripVal, { color: '#1E3FB8' }]}>{formatINR(out)}</Text>
                 </View>
               </View>
 
@@ -281,21 +288,21 @@ export function LendScreen({
                     accessibilityRole="button"
                     accessibilityLabel="Copy reminder message"
                   >
-                    <Ionicons name="copy-outline" size={15} color="#964325" />
+                    <Ionicons name="copy-outline" size={15} color="#1E3FB8" />
                   </TouchableOpacity>
                 )}
               </View>
-            </View>
+            </FadeInUp>
           );
         })}
       </View>
 
       {/* New Loan */}
       <SheetModal open={newSheetOpen} onClose={() => setNewSheetOpen(false)} title={direction === 'lent' ? 'Record money lent' : 'Record money borrowed'}>
-        <View style={{ flexDirection: 'row', gap: 6, backgroundColor: '#EEEEEB', borderRadius: 999, padding: 4 }}>
+        <View style={{ flexDirection: 'row', gap: 6, backgroundColor: '#EDF0F5', borderRadius: 999, padding: 4 }}>
           {(['lent', 'borrowed'] as const).map((d) => (
             <TouchableOpacity key={d} onPress={() => setDirection(d)} style={[styles.segBtn, direction === d && { backgroundColor: '#FFFFFF' }]}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: direction === d ? '#17191C' : '#6B6F76' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: direction === d ? '#0F172A' : '#667085' }}>
                 {d === 'lent' ? 'I Lent Money' : 'I Borrowed'}
               </Text>
             </TouchableOpacity>
@@ -352,7 +359,7 @@ export function LendScreen({
           <View style={{ gap: 10 }}>
             <View style={styles.detailBox}>
               <Text style={styles.mutedSmall}>Original: {formatINR(activeLoanDetail.amount)} ({formatShortDate(activeLoanDetail.date)})</Text>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#964325', marginTop: 4 }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#1E3FB8', marginTop: 4 }}>
                 Outstanding: {formatINR(computeLoanOutstanding(activeLoanDetail))}
               </Text>
             </View>
@@ -396,7 +403,7 @@ const styles = StyleSheet.create({
   statDivider: { borderLeftWidth: 1, borderLeftColor: Colors.border },
   statLabel: { fontSize: 12, color: Colors.muted },
   statValue: { fontSize: 20, fontWeight: '700', color: Colors.ink, marginTop: 4 },
-  statLabelActive: { color: Colors.terracotta, fontWeight: '700' },
+  statLabelActive: { color: Colors.primary, fontWeight: '700' },
   screen: { flex: 1, backgroundColor: Colors.canvas },
   hero: { paddingHorizontal: 16, paddingBottom: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -410,20 +417,20 @@ const styles = StyleSheet.create({
   kpiVal: { fontSize: 20, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   kpiSub: { fontSize: 10, color: Colors.peachText, marginTop: 2 },
   body: { padding: 16, gap: 12 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E7E4', borderRadius: 999, paddingHorizontal: 14 },
-  searchInput: { flex: 1, paddingVertical: 10, fontSize: 13, color: '#17191C' },
-  filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#EEEEEB' },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3E8EF', borderRadius: 999, paddingHorizontal: 14 },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 13, color: '#0F172A' },
+  filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#EDF0F5' },
   filterPillActive: { backgroundColor: Colors.ink },
-  filterText: { fontSize: 11.5, fontWeight: '700', color: '#4A4E55' },
-  loanCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E7E7E4', padding: 14, gap: 10 },
+  filterText: { fontSize: 11.5, fontWeight: '700', color: '#475467' },
+  loanCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E3E8EF', padding: 14, gap: 10 },
   avatar: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  personName: { fontSize: 14.5, fontWeight: '700', color: '#17191C' },
+  personName: { fontSize: 14.5, fontWeight: '700', color: '#0F172A' },
   statusPill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  mutedSmall: { fontSize: 11, color: '#6B6F76' },
-  statsStrip: { flexDirection: 'row', backgroundColor: '#F7F7F5', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 10 },
-  stripVal: { fontSize: 13.5, fontWeight: '700', color: '#17191C', marginTop: 2 },
-  bellBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F6E9E3', alignItems: 'center', justifyContent: 'center' },
+  mutedSmall: { fontSize: 11, color: '#667085' },
+  statsStrip: { flexDirection: 'row', backgroundColor: '#F8FAFC', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 10 },
+  stripVal: { fontSize: 13.5, fontWeight: '700', color: '#0F172A', marginTop: 2 },
+  bellBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#E4EAFE', alignItems: 'center', justifyContent: 'center' },
   segBtn: { flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center' },
-  detailBox: { backgroundColor: Colors.terracottaSoft, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#E7E7E4' },
-  histRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EFEFEC' },
+  detailBox: { backgroundColor: Colors.primarySoft, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#E3E8EF' },
+  histRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EEF2F6' },
 });

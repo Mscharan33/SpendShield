@@ -16,6 +16,7 @@ import {
 import { createEmptyState, createSeedState } from './data/seed';
 import { loadState, saveState } from './lib/storage';
 import { computeLoanSummary, computeSubscriptionSummary } from './lib/finance';
+import { todayISO } from './lib/format';
 import { BottomNav } from './components/BottomNav';
 import { QuickAddSheet } from './components/QuickAddSheet';
 import { AccountsSheet } from './components/AccountsSheet';
@@ -35,6 +36,8 @@ export function App() {
   // Shared overlays / sheets
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddType, setQuickAddType] = useState<TransactionType>('expense');
+  const [quickAddPaymentMethod, setQuickAddPaymentMethod] =
+    useState<Transaction['paymentMethod']>();
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -207,9 +210,25 @@ export function App() {
     showToast('Profile saved');
   }
 
+  function handleDismissCashReminder() {
+    const today = todayISO();
+    setState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        cashReminder: {
+          enabled: prev.profile.cashReminder?.enabled ?? true,
+          hour: prev.profile.cashReminder?.hour ?? 21,
+          lastDismissedDate: today,
+        },
+      },
+    }));
+    showToast('Got it — we will check again tomorrow night');
+  }
+
   return (
     <div className="min-h-dvh flex justify-center overflow-x-hidden">
-      <div className="w-full max-w-[460px] min-h-dvh bg-[#FAF6F1] sm:border-x sm:border-[#EAE0D4] sm:shadow-[0_0_50px_-20px_rgba(45,28,18,0.18)] flex flex-col relative">
+      <div className="w-full max-w-[460px] min-h-dvh bg-[#F4F6F9] sm:border-x sm:border-[#DBDEE3] sm:shadow-[0_0_50px_-20px_rgba(15,23,42,0.18)] flex flex-col relative">
         {/* Scrollable screen canvas */}
         <main className="flex-1 px-4 pt-2 pb-28 w-full min-w-0">
           {activeTab === 'home' && (
@@ -217,11 +236,13 @@ export function App() {
               state={state}
               alertCount={alertBadgeCount}
               onNavigate={handleSelectTab}
-              onOpenQuickAdd={(defaultType = 'expense') => {
+              onOpenQuickAdd={(defaultType = 'expense', defaultPaymentMethod) => {
                 setEditingTx(null);
                 setQuickAddType(defaultType);
+                setQuickAddPaymentMethod(defaultPaymentMethod);
                 setQuickAddOpen(true);
               }}
+              onDismissCashReminder={handleDismissCashReminder}
               onOpenAccounts={() => setAccountsOpen(true)}
               onOpenProfile={() => setProfileOpen(true)}
               onInspectMerchant={(m) => setInspectMerchant(m)}
@@ -294,9 +315,11 @@ export function App() {
           onClose={() => {
             setQuickAddOpen(false);
             setEditingTx(null);
+            setQuickAddPaymentMethod(undefined);
           }}
           accounts={state.accounts}
           defaultType={quickAddType}
+          defaultPaymentMethod={quickAddPaymentMethod}
           editingTx={editingTx}
           onSave={handleSaveTransaction}
           onDelete={handleDeleteTransaction}
@@ -347,7 +370,7 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 max-w-[360px] px-4 py-2.5 rounded-full bg-[#292522] text-[#FFF7ED] text-[12.5px] font-semibold shadow-[0_10px_24px_-6px_rgba(41,37,34,0.45)] animate-toast-in whitespace-nowrap"
+            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 max-w-[360px] px-4 py-2.5 rounded-full bg-[#0F172A] text-[#F2F5FF] text-[12.5px] font-semibold shadow-[0_10px_24px_-6px_rgba(41,37,34,0.45)] animate-toast-in whitespace-nowrap"
           >
             {toast}
           </div>

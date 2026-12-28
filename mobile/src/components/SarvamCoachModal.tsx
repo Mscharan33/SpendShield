@@ -5,9 +5,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { PressableScale as TouchableOpacity } from './motion';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { AppState } from '../types';
@@ -242,7 +242,7 @@ export function SarvamCoachModal({
         <View style={styles.replyCard}>
           <View style={styles.replyHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-              <Ionicons name="chatbubble-ellipses-outline" size={14} color={Colors.terracotta} />
+              <Ionicons name="chatbubble-ellipses-outline" size={14} color={Colors.primary} />
               <Text style={styles.replyTag}>
                 {translating
                   ? `Translating to ${activeLang.label} with Mayura…`
@@ -261,15 +261,17 @@ export function SarvamCoachModal({
                 accessibilityLabel={speech === 'idle' ? 'Listen to reply' : 'Stop audio'}
               >
                 {speech === 'loading' ? (
-                  <ActivityIndicator size="small" color={Colors.terracottaDark} />
+                  <ActivityIndicator size="small" color={Colors.primaryDark} />
                 ) : (
                   <Ionicons
                     name={speech === 'playing' ? 'stop' : 'volume-high-outline'}
                     size={13}
-                    color={Colors.terracottaDark}
+                    color={Colors.primaryDark}
                   />
                 )}
-                <Text style={styles.copyText}>{speech === 'playing' ? 'Stop' : 'Listen'}</Text>
+                <Text style={styles.copyText}>
+                  {speech === 'loading' ? 'Loading…' : speech === 'playing' ? 'Stop' : 'Listen'}
+                </Text>
               </TouchableOpacity>
             )}
             {!loading && !translating && (answer || translatedAnswer) && (
@@ -277,7 +279,7 @@ export function SarvamCoachModal({
                 <Ionicons
                   name={copied ? 'checkmark-outline' : 'copy-outline'}
                   size={13}
-                  color={Colors.terracottaDark}
+                  color={Colors.primaryDark}
                 />
                 <Text style={styles.copyText}>{copied ? 'Copied' : 'Copy'}</Text>
               </TouchableOpacity>
@@ -286,7 +288,7 @@ export function SarvamCoachModal({
           {loading || translating ? (
             <ActivityIndicator
               size="small"
-              color={Colors.terracotta}
+              color={Colors.primary}
               style={{ alignSelf: 'flex-start', marginVertical: 8 }}
             />
           ) : (
@@ -326,12 +328,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfacePill,
   },
   langPillActive: {
-    backgroundColor: Colors.terracotta,
+    backgroundColor: Colors.primary,
   },
   langText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#4A4E55',
+    color: '#475467',
   },
   promptChip: {
     paddingHorizontal: 11,
@@ -339,18 +341,18 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: Colors.terracottaBorder,
+    borderColor: Colors.primaryBorder,
   },
   promptText: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: Colors.terracottaDark,
+    color: Colors.primaryDark,
   },
   sendBtn: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: Colors.terracotta,
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -369,7 +371,7 @@ const styles = StyleSheet.create({
   replyCard: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: Colors.terracottaBorder,
+    borderColor: Colors.primaryBorder,
     borderRadius: 18,
     padding: 14,
     gap: 8,
@@ -387,17 +389,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: Colors.terracottaSoft,
+    backgroundColor: Colors.primarySoft,
   },
   copyText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: Colors.terracottaDark,
+    color: Colors.primaryDark,
   },
   replyTag: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: Colors.terracotta,
+    color: Colors.primary,
     textTransform: 'uppercase',
   },
   replyBody: {

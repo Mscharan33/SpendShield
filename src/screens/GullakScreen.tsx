@@ -29,7 +29,7 @@ import {
   previousMonthKey,
   todayISO,
 } from '../lib/format';
-import { GoldCoinIcon } from '../components/BrandIcons';
+import { GoldCoinIcon, GullakArt } from '../components/BrandIcons';
 import { InlineChip, MoneyNumber, PillProgressBar } from '../components/FinmaUI';
 import { SheetModal, inputCls, labelCls, primaryBtnCls, secondaryBtnCls } from '../components/SheetModal';
 
@@ -226,7 +226,7 @@ export function GullakScreen({
       <header className="-mx-4 -mt-2 gullak-hero text-white px-4 pt-5 pb-5 rounded-b-[28px]">
         <div className="relative z-10 flex items-start justify-between gap-2">
           <div>
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#FED7AA]">Goal-Based Savings</p>
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#D5DEFB]">Goal-Based Savings</p>
             <h1 className="text-[22px] font-extrabold tracking-tight mt-0.5 leading-tight">
               My Digital Gullaks
             </h1>
@@ -241,7 +241,7 @@ export function GullakScreen({
         </div>
 
         <div className="flex items-center gap-3.5 mt-4 rounded-2xl bg-white/12 backdrop-blur-sm border border-white/15 p-3.5">
-          <div className="relative w-[78px] h-[78px] rounded-2xl bg-[#FFF7ED] flex items-center justify-center shrink-0 overflow-visible">
+          <div className="relative w-[78px] h-[78px] rounded-2xl bg-[#F2F5FF] flex items-center justify-center shrink-0 overflow-visible">
             {coinBurstKey > 0 && lastDropAmount !== null && (
               <div
                 key={coinBurstKey}
@@ -250,49 +250,47 @@ export function GullakScreen({
                 <GoldCoinIcon className="w-7 h-7 drop-shadow-md" />
               </div>
             )}
-            <img
+            <GullakArt
               key={`pot-${coinBurstKey}`}
-              src="/gullak-hero.jpg"
-              alt="Traditional Indian terracotta Gullak pot"
-              className={`w-[72px] h-[72px] object-contain mix-blend-multiply brightness-[1.08] contrast-[1.06] select-none ${
+              className={`w-[72px] h-[72px] select-none ${
                 coinBurstKey > 0 && lastDropAmount !== null ? 'animate-gullak-bounce' : ''
               }`}
             />
           </div>
 
           <div className="flex-1 min-w-0">
-            <p className="text-[10.5px] text-[#FFEDD5]">Total Saved ({summary.activeCount} active goals)</p>
+            <p className="text-[10.5px] text-[#E4EAFE]">Total Saved ({summary.activeCount} active goals)</p>
             <p key={summary.totalSaved} className="text-[25px] font-extrabold num leading-tight animate-number-flip">
               {formatINR(summary.totalSaved)}
             </p>
             <div className="mt-2 space-y-1">
               <PillProgressBar percent={summary.progressPct} color="#FCD34D" trackColor="rgba(255,255,255,0.22)" height="h-2" />
-              <div className="flex justify-between text-[10px] text-[#FFEDD5] num">
+              <div className="flex justify-between text-[10px] text-[#E4EAFE] num">
                 <span className="font-bold text-white">{summary.progressPct}% overall</span>
                 <span>{formatINR(summary.remaining)} left</span>
               </div>
             </div>
           </div>
         </div>
-        <p className="text-[10px] text-[#FFEDD5]/80 text-center mt-2.5">
+        <p className="text-[10px] text-[#E4EAFE]/80 text-center mt-2.5">
           Virtual savings pockets — does not debit your bank accounts automatically.
         </p>
       </header>
 
       {/* FINMA #1252 — Balances Spline Card for Gullak Growth */}
-      <section className="rounded-[24px] bg-white border border-[#EBE4DB] p-4.5 space-y-3">
+      <section className="rounded-[24px] bg-white border border-[#E3E8EF] p-4.5 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[11.5px] font-medium text-[#7A7169]">Savings growth</p>
+            <p className="text-[11.5px] font-medium text-[#667085]">Savings growth</p>
             <MoneyNumber
               amount={summary.monthlyContributions}
               sign="+"
               suffix="this month"
-              className="text-[22px] font-bold text-[#49633F] mt-1"
-              symbolClassName="text-[13px] font-semibold text-[#66845A] align-top mr-0.5"
+              className="text-[22px] font-bold text-[#2F6B4F] mt-1"
+              symbolClassName="text-[13px] font-semibold text-[#3E8763] align-top mr-0.5"
             />
           </div>
-          <span className="rounded-full bg-[#ECF2E8] text-[#49633F] text-[11px] font-semibold px-2.5 py-1 num">
+          <span className="rounded-full bg-[#EAF3EE] text-[#2F6B4F] text-[11px] font-semibold px-2.5 py-1 num">
             {summary.activeCount} active
           </span>
         </div>
@@ -302,30 +300,30 @@ export function GullakScreen({
             <AreaChart data={growthData} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
               <defs>
                 <linearGradient id="gullakGrowthGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#66845A" stopOpacity={0.3} />
-                  <stop offset="100%" stopColor="#66845A" stopOpacity={0.01} />
+                  <stop offset="0%" stopColor="#3E8763" stopOpacity={0.3} />
+                  <stop offset="100%" stopColor="#3E8763" stopOpacity={0.01} />
                 </linearGradient>
               </defs>
               <XAxis
                 dataKey="label"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: '#8C8279', fontSize: 11, fontWeight: 500 }}
+                tick={{ fill: '#717D94', fontSize: 11, fontWeight: 500 }}
                 dy={6}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: '#9C9289', fontSize: 10 }}
+                tick={{ fill: '#838EA2', fontSize: 10 }}
                 tickFormatter={(v) => formatCompactINR(v).replace('₹', '')}
               />
               <Tooltip
-                cursor={{ stroke: '#D6CBC0', strokeDasharray: '3 3' }}
+                cursor={{ stroke: '#C4C9D2', strokeDasharray: '3 3' }}
                 contentStyle={{
-                  backgroundColor: '#292522',
+                  backgroundColor: '#0F172A',
                   border: 'none',
                   borderRadius: '12px',
-                  color: '#FFF7ED',
+                  color: '#F2F5FF',
                   fontSize: '12px',
                   padding: '6px 10px',
                 }}
@@ -334,11 +332,11 @@ export function GullakScreen({
               <Area
                 type="monotone"
                 dataKey="saved"
-                stroke="#66845A"
+                stroke="#3E8763"
                 strokeWidth={2.5}
                 fill="url(#gullakGrowthGrad)"
-                dot={{ r: 3.5, fill: '#66845A', stroke: '#FFFFFF', strokeWidth: 2 }}
-                activeDot={{ r: 5.5, fill: '#C65D35', stroke: '#FFFFFF', strokeWidth: 2 }}
+                dot={{ r: 3.5, fill: '#3E8763', stroke: '#FFFFFF', strokeWidth: 2 }}
+                activeDot={{ r: 5.5, fill: '#2F5BEA', stroke: '#FFFFFF', strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -354,7 +352,7 @@ export function GullakScreen({
             onClick={() => setFilter(status)}
             className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold capitalize shrink-0 cursor-pointer ${
               filter === status
-                ? 'bg-[#C85A32] text-white'
+                ? 'bg-[#2F5BEA] text-white'
                 : 'bg-[#F1F5F9] text-[#475569]'
             }`}
           >
@@ -375,7 +373,7 @@ export function GullakScreen({
             return (
               <article
                 key={goal.id}
-                className={`rounded-[24px] bg-white border border-[#EBE4DB] p-4 space-y-3.5 ${
+                className={`rounded-[24px] bg-white border border-[#E3E8EF] p-4 space-y-3.5 ${
                   goal.status === 'paused' ? 'opacity-75' : ''
                 }`}
               >
@@ -384,17 +382,17 @@ export function GullakScreen({
                     <div
                       className={`w-10 h-10 rounded-[13px] flex items-center justify-center shrink-0 ${
                         goal.status === 'completed'
-                          ? 'bg-[#ECF2E8] text-[#49633F]'
+                          ? 'bg-[#EAF3EE] text-[#2F6B4F]'
                           : goal.status === 'paused'
-                          ? 'bg-[#F2EDE6] text-[#7A7169]'
-                          : 'bg-[#F7E8DE] text-[#9E4529]'
+                          ? 'bg-[#EDF0F5] text-[#667085]'
+                          : 'bg-[#E4EAFE] text-[#1E3FB8]'
                       }`}
                     >
                       <Icon className="w-[18px] h-[18px]" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-[15px] font-bold text-[#292522] truncate">{goal.name}</h3>
-                      <p className="text-[11px] text-[#7A7169]">
+                      <h3 className="text-[15px] font-bold text-[#0F172A] truncate">{goal.name}</h3>
+                      <p className="text-[11px] text-[#667085]">
                         Target {formatShortDate(goal.deadline)}
                       </p>
                     </div>
@@ -402,10 +400,10 @@ export function GullakScreen({
                   <span
                     className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold num shrink-0 ${
                       goal.status === 'completed'
-                        ? 'bg-[#66845A] text-white'
+                        ? 'bg-[#3E8763] text-white'
                         : goal.status === 'paused'
-                        ? 'bg-[#EAE3DA] text-[#5A524B]'
-                        : 'bg-[#C65D35] text-white'
+                        ? 'bg-[#DEE1E6] text-[#475467]'
+                        : 'bg-[#2F5BEA] text-white'
                     }`}
                   >
                     {goal.status === 'completed'
@@ -421,25 +419,25 @@ export function GullakScreen({
                   <div
                     className={`rounded-[13px] px-3 py-2.5 ${
                       goal.status === 'completed'
-                        ? 'bg-[#ECF2E8]'
+                        ? 'bg-[#EAF3EE]'
                         : 'bg-[#FFFDF9] border-[1.5px] border-[#D8A64E]'
                     }`}
                   >
-                    <p className="text-[10.5px] font-medium text-[#7A7169]">
+                    <p className="text-[10.5px] font-medium text-[#667085]">
                       {rem > 0 ? 'Left to reach' : 'Target met'}
                     </p>
                     <MoneyNumber
                       amount={rem > 0 ? rem : saved}
-                      className="text-[16.5px] font-bold text-[#292522] mt-0.5"
+                      className="text-[16.5px] font-bold text-[#0F172A] mt-0.5"
                       symbolClassName="text-[10.5px] font-semibold opacity-70 align-top mr-0.5"
                     />
                   </div>
-                  <div className="rounded-[13px] bg-[#F4EFE8] px-3 py-2.5">
-                    <p className="text-[10.5px] font-medium text-[#7A7169]">Saved / goal</p>
+                  <div className="rounded-[13px] bg-[#ECEDF0] px-3 py-2.5">
+                    <p className="text-[10.5px] font-medium text-[#667085]">Saved / goal</p>
                     <MoneyNumber
                       amount={saved}
                       suffix={`of ${formatCompactINR(goal.targetAmount)}`}
-                      className="text-[16.5px] font-bold text-[#292522] mt-0.5"
+                      className="text-[16.5px] font-bold text-[#0F172A] mt-0.5"
                       symbolClassName="text-[10.5px] font-semibold opacity-70 align-top mr-0.5"
                     />
                   </div>
@@ -449,10 +447,10 @@ export function GullakScreen({
                   percent={pct}
                   color={
                     goal.status === 'completed'
-                      ? '#66845A'
+                      ? '#3E8763'
                       : goal.status === 'paused'
-                      ? '#A59A8F'
-                      : '#C65D35'
+                      ? '#8C95A8'
+                      : '#2F5BEA'
                   }
                   height="h-3"
                 />
@@ -479,7 +477,7 @@ export function GullakScreen({
                     type="button"
                     onClick={() => openEditGoal(goal)}
                     aria-label={`Edit ${goal.name}`}
-                    className="w-8 h-8 rounded-full bg-[#F2EDE6] text-[#5A524B] hover:bg-[#E7DFD4] flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-[#EDF0F5] text-[#475467] hover:bg-[#D9DCE2] flex items-center justify-center cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -488,7 +486,7 @@ export function GullakScreen({
                       type="button"
                       onClick={() => togglePause(goal)}
                       aria-label={goal.status === 'paused' ? `Resume ${goal.name}` : `Pause ${goal.name}`}
-                      className="w-8 h-8 rounded-full bg-[#F2EDE6] text-[#5A524B] hover:bg-[#E7DFD4] flex items-center justify-center cursor-pointer"
+                      className="w-8 h-8 rounded-full bg-[#EDF0F5] text-[#475467] hover:bg-[#D9DCE2] flex items-center justify-center cursor-pointer"
                     >
                       {goal.status === 'paused' ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                     </button>
@@ -498,9 +496,9 @@ export function GullakScreen({
             );
           })
         ) : (
-          <div className="rounded-[24px] bg-white border border-dashed border-[#D8CEC2] p-6 text-center">
-            <p className="text-[15px] font-bold text-[#292522]">No {filter === 'all' ? '' : filter} goals yet</p>
-            <p className="text-[12.5px] text-[#7A7169] mt-1 mb-3">
+          <div className="rounded-[24px] bg-white border border-dashed border-[#C6CBD4] p-6 text-center">
+            <p className="text-[15px] font-bold text-[#0F172A]">No {filter === 'all' ? '' : filter} goals yet</p>
+            <p className="text-[12.5px] text-[#667085] mt-1 mb-3">
               Start a pocket for Goa Trip, Emergency Fund, or a New Smartphone.
             </p>
             <InlineChip tone="solid" onClick={openNewGoal}>
@@ -586,8 +584,8 @@ export function GullakScreen({
                 onClick={() => setDepAmount(String(amt))}
                 className={`flex-1 py-2 rounded-full text-[12px] font-semibold cursor-pointer num ${
                   depAmount === String(amt)
-                    ? 'bg-[#292522] text-white'
-                    : 'bg-[#F2EDE6] text-[#292522]'
+                    ? 'bg-[#0F172A] text-white'
+                    : 'bg-[#EDF0F5] text-[#0F172A]'
                 }`}
               >
                 +₹{amt}
@@ -622,21 +620,21 @@ export function GullakScreen({
         subtitle={historyGoal ? `${formatINR(computeGoalSaved(historyGoal))} saved of ${formatINR(historyGoal.targetAmount)}` : ''}
       >
         {historyGoal && historyGoal.contributions.length > 0 ? (
-          <ul className="divide-y divide-[#F1EAE1]">
+          <ul className="divide-y divide-[#E6E8EC]">
             {[...historyGoal.contributions]
               .sort((a, b) => b.date.localeCompare(a.date))
               .map((c) => (
                 <li key={c.id} className="py-3 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[13.5px] font-semibold text-[#292522]">{c.note || 'Gullak drop'}</p>
-                    <p className="text-[11.5px] text-[#7A7169]">{formatShortDate(c.date)}</p>
+                    <p className="text-[13.5px] font-semibold text-[#0F172A]">{c.note || 'Gullak drop'}</p>
+                    <p className="text-[11.5px] text-[#667085]">{formatShortDate(c.date)}</p>
                   </div>
-                  <span className="text-[14px] font-bold text-[#49633F] num">+{formatINR(c.amount)}</span>
+                  <span className="text-[14px] font-bold text-[#2F6B4F] num">+{formatINR(c.amount)}</span>
                 </li>
               ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-[#7A7169] py-4 text-center">No contributions yet.</p>
+          <p className="text-[13px] text-[#667085] py-4 text-center">No contributions yet.</p>
         )}
         {historyGoal && historyGoal.status !== 'completed' && (
           <button
@@ -647,7 +645,7 @@ export function GullakScreen({
             }}
             className={`${secondaryBtnCls} w-full mt-4`}
           >
-            <CheckCircle2 className="w-4 h-4 text-[#49633F]" />
+            <CheckCircle2 className="w-4 h-4 text-[#2F6B4F]" />
             Mark goal as completed
           </button>
         )}

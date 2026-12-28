@@ -11,6 +11,7 @@ import {
   Flame,
   HandCoins,
   MinusCircle,
+  Moon,
   Plus,
   PlusCircle,
   Search,
@@ -41,14 +42,18 @@ import {
   getGreeting,
   todayISO,
 } from '../lib/format';
-import { GoldCoinIcon } from '../components/BrandIcons';
+import { GoldCoinIcon, GullakArt } from '../components/BrandIcons';
 import { MerchantBadge } from '../components/MerchantBadge';
 
 interface HomeScreenProps {
   state: AppState;
   alertCount: number;
   onNavigate: (tab: NavTab) => void;
-  onOpenQuickAdd: (defaultType?: 'expense' | 'income' | 'transfer') => void;
+  onOpenQuickAdd: (
+    defaultType?: 'expense' | 'income' | 'transfer',
+    defaultPaymentMethod?: Transaction['paymentMethod']
+  ) => void;
+  onDismissCashReminder: () => void;
   onOpenAccounts: () => void;
   onOpenProfile: () => void;
   onInspectMerchant: (merchant: string) => void;
@@ -57,7 +62,7 @@ interface HomeScreenProps {
 }
 
 const DONUT_COLORS = [
-  '#F97316',
+  '#F5A524',
   '#8B5CF6',
   '#0EA5E9',
   '#10B981',
@@ -73,6 +78,7 @@ export function HomeScreen({
   alertCount,
   onNavigate,
   onOpenQuickAdd,
+  onDismissCashReminder,
   onOpenAccounts,
   onOpenProfile,
   onInspectMerchant,
@@ -89,6 +95,16 @@ export function HomeScreen({
 
   const today = todayISO();
   const monthKey = currentMonthKey(today);
+
+  const reminderEnabled = state.profile.cashReminder?.enabled ?? true;
+  const reminderHour = state.profile.cashReminder?.hour ?? 21;
+  const reminderDismissed = state.profile.cashReminder?.lastDismissedDate === today;
+  const hasCashSpendToday = useMemo(
+    () => state.transactions.some((t) => t.date === today && t.type === 'expense' && t.paymentMethod === 'Cash'),
+    [state.transactions, today]
+  );
+  const showCashCheckIn =
+    reminderEnabled && !reminderDismissed && !hasCashSpendToday && new Date().getHours() >= reminderHour;
 
   const totalBalance = useMemo(
     () => computeTotalBalance(state.accounts, state.transactions),
@@ -247,10 +263,10 @@ export function HomeScreen({
               aria-label="Open profile and settings"
               className="w-9 h-9 rounded-full bg-white/18 border border-white/28 flex items-center justify-center hover:bg-white/25 transition-colors shrink-0 cursor-pointer"
             >
-              <User className="w-4 h-4 text-[#FFF7ED]" />
+              <User className="w-4 h-4 text-[#F2F5FF]" />
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[10.5px] text-[#FFE8D6] font-medium truncate">
+              <div className="flex items-center gap-1.5 text-[10.5px] text-[#D5DEFB] font-medium truncate">
                 <span>{getGreeting()}, {state.profile.name}</span>
                 <span>•</span>
                 <span>{formatLongDate(today).replace(/,\s*\d{4}$/, '')}</span>
@@ -269,7 +285,7 @@ export function HomeScreen({
               type="button"
               onClick={() => setHideBalances((h) => !h)}
               aria-label={hideBalances ? 'Show balances' : 'Hide balances'}
-              className="w-8 h-8 rounded-full bg-white/14 hover:bg-white/24 flex items-center justify-center text-[#FFF7ED] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-white/14 hover:bg-white/24 flex items-center justify-center text-[#F2F5FF] transition-colors cursor-pointer"
             >
               {hideBalances ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -277,11 +293,11 @@ export function HomeScreen({
               type="button"
               onClick={() => onNavigate('alerts')}
               aria-label={`Notifications (${alertCount})`}
-              className="relative w-8 h-8 rounded-full bg-white/14 hover:bg-white/24 flex items-center justify-center text-[#FFF7ED] transition-colors cursor-pointer"
+              className="relative w-8 h-8 rounded-full bg-white/14 hover:bg-white/24 flex items-center justify-center text-[#F2F5FF] transition-colors cursor-pointer"
             >
               <Bell className="w-4 h-4" />
               {alertCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FCD34D] ring-2 ring-[#9A3B1E]" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FCD34D] ring-2 ring-[#1E3FB8]" />
               )}
             </button>
           </div>
@@ -290,7 +306,7 @@ export function HomeScreen({
         {/* Hero Available Balance + Savings Rate Pill */}
         <div className="flex items-end justify-between gap-2 mb-4 relative z-10">
           <div>
-            <p className="text-[10.5px] uppercase tracking-[0.08em] text-[#FFE8D6] font-semibold mb-1">
+            <p className="text-[10.5px] uppercase tracking-[0.08em] text-[#D5DEFB] font-semibold mb-1">
               Available Balance
             </p>
             <p
@@ -305,7 +321,7 @@ export function HomeScreen({
               <TrendingUp className="w-3.5 h-3.5 text-[#FCD34D]" />
               {savingsRate}% Saved
             </div>
-            <p className="text-[10px] text-[#FFE8D6]/90 mt-1">Monthly Savings Rate</p>
+            <p className="text-[10px] text-[#D5DEFB]/90 mt-1">Monthly Savings Rate</p>
           </div>
         </div>
 
@@ -340,9 +356,9 @@ export function HomeScreen({
                 key={acc.id}
                 type="button"
                 onClick={onOpenAccounts}
-                className="shrink-0 flex items-center gap-1.5 rounded-full bg-[#5C1F0E]/45 hover:bg-[#5C1F0E]/65 border border-white/15 px-2.5 py-1 text-[10.5px] transition-colors cursor-pointer"
+                className="shrink-0 flex items-center gap-1.5 rounded-full bg-[#0B1B5C]/45 hover:bg-[#0B1B5C]/65 border border-white/15 px-2.5 py-1 text-[10.5px] transition-colors cursor-pointer"
               >
-                <span className="font-semibold text-[#FFE8D6]">
+                <span className="font-semibold text-[#D5DEFB]">
                   {acc.name.replace(/\s+(Salary|Daily UPI|Reserve|Wallet)$/i, '')}
                 </span>
                 <span className="font-bold text-white num">{displayINR(bal)}</span>
@@ -360,12 +376,47 @@ export function HomeScreen({
       </section>
 
       {/* G. THUMB-FIRST 5 QUICK ACTIONS */}
+      {showCashCheckIn && (
+        <section
+          aria-label="Nightly cash check-in"
+          className="rounded-2xl border border-[#D5DEFB] bg-[#F2F5FF] p-3.5 space-y-2.5"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-full bg-white border border-[#D5DEFB] flex items-center justify-center shrink-0">
+              <Moon className="w-4 h-4 text-[#1E3FB8]" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[13.5px] font-bold text-[#142B85]">Any cash spent today?</p>
+              <p className="text-[11.5px] text-[#4B505B]">
+                Chai, auto, snacks — log it before you forget.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onDismissCashReminder}
+              className="rounded-xl border border-[#D5DEFB] bg-white text-[#4A4E55] text-[12px] font-semibold py-2 cursor-pointer"
+            >
+              No cash today
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenQuickAdd('expense', 'Cash')}
+              className="rounded-xl bg-[#2F5BEA] text-white text-[12px] font-bold py-2 cursor-pointer"
+            >
+              Log cash
+            </button>
+          </div>
+        </section>
+      )}
+
       <section aria-label="Quick actions" className="grid grid-cols-5 gap-1.5 pt-1">
         {[
           { label: 'Add\nExpense', Icon: MinusCircle, cls: 'bg-[#FFF1F2] border-[#FFE4E6] text-[#E11D48]', fn: () => onOpenQuickAdd('expense') },
           { label: 'Add\nIncome', Icon: PlusCircle, cls: 'bg-[#ECFDF5] border-[#D1FAE5] text-[#059669]', fn: () => onOpenQuickAdd('income') },
           { label: 'Transfer\nRecord', Icon: ArrowLeftRight, cls: 'bg-[#F0F9FF] border-[#E0F2FE] text-[#0284C7]', fn: () => onOpenQuickAdd('transfer') },
-          { label: 'Add\nSavings', Icon: Coins, cls: 'bg-[#FFF7ED] border-[#FED7AA] text-[#C85A32]', fn: handleDrop500 },
+          { label: 'Add\nSavings', Icon: Coins, cls: 'bg-[#F2F5FF] border-[#D5DEFB] text-[#2F5BEA]', fn: handleDrop500 },
           { label: 'Lend\nRecord', Icon: HandCoins, cls: 'bg-[#EEF2FF] border-[#E0E7FF] text-[#4F46E5]', fn: () => onNavigate('lend') },
         ].map((item) => (
           <button
@@ -414,10 +465,10 @@ export function HomeScreen({
       </section>
 
       {/* C. SIGNATURE TERRACOTTA DIGITAL GULLAK PREVIEW */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#FFF7ED] via-[#FFEDD5]/75 to-white border border-[#FED7AA]/90 p-4 shadow-[0_6px_22px_-12px_rgba(200,90,50,0.28)]">
+      <section className="rounded-3xl bg-gradient-to-br from-[#F2F5FF] via-[#E4EAFE]/75 to-white border border-[#D5DEFB]/90 p-4 shadow-[0_6px_22px_-12px_rgba(200,90,50,0.28)]">
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#C85A32]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#2F5BEA]">
               Digital Gullak
             </span>
             <h2 className="text-[15px] font-bold text-[#0F172A] leading-tight truncate">{gTitle}</h2>
@@ -425,7 +476,7 @@ export function HomeScreen({
           <button
             type="button"
             onClick={handleDrop500}
-            className="inline-flex items-center gap-1 rounded-full bg-[#C85A32] hover:bg-[#B24D28] active:scale-95 text-white text-[11px] font-bold px-3 py-1.5 shadow-sm transition-all shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-full bg-[#2F5BEA] hover:bg-[#1E3FB8] active:scale-95 text-white text-[11px] font-bold px-3 py-1.5 shadow-sm transition-all shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Drop ₹500
           </button>
@@ -441,11 +492,9 @@ export function HomeScreen({
                 <GoldCoinIcon className="w-7 h-7 drop-shadow-md" />
               </div>
             )}
-            <img
+            <GullakArt
               key={`home-pot-${coinBurstKey}`}
-              src="/gullak-hero.jpg"
-              alt="Traditional terracotta Gullak"
-              className={`w-[88px] h-[88px] object-contain mix-blend-multiply brightness-[1.08] contrast-[1.06] select-none ${
+              className={`w-[88px] h-[88px] select-none ${
                 coinBurstKey > 0 ? 'animate-gullak-bounce' : ''
               }`}
             />
@@ -459,9 +508,9 @@ export function HomeScreen({
               </p>
               <p className="text-[10.5px] text-[#64748B] num">of {formatINR(gTarget)} target</p>
             </div>
-            <div className="h-2.5 w-full rounded-full bg-[#FED7AA]/75 overflow-hidden">
+            <div className="h-2.5 w-full rounded-full bg-[#D5DEFB]/75 overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#C85A32] to-[#F59E0B] transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-[#2F5BEA] to-[#F59E0B] transition-all duration-500"
                 style={{ width: `${gPct}%` }}
               />
             </div>
@@ -469,20 +518,20 @@ export function HomeScreen({
               <span className="text-[#475569]">
                 Left: <strong className="text-[#0F172A]">{displayINR(gRem)}</strong>
               </span>
-              <span className="font-bold text-[#C85A32]">{gPct}% filled</span>
+              <span className="font-bold text-[#2F5BEA]">{gPct}% filled</span>
             </div>
           </div>
         </div>
 
         {/* Goal Switcher Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2.5 mt-2 border-t border-[#FED7AA]/70">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2.5 mt-2 border-t border-[#D5DEFB]/70">
           <button
             type="button"
             onClick={() => setSelectedGoalId('all')}
             className={`shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-colors cursor-pointer ${
               selectedGoalId === 'all'
                 ? 'bg-[#0F172A] text-white'
-                : 'bg-white text-[#475569] border border-[#FED7AA]'
+                : 'bg-white text-[#475569] border border-[#D5DEFB]'
             }`}
           >
             All Goals
@@ -497,8 +546,8 @@ export function HomeScreen({
                 onClick={() => setSelectedGoalId(g.id)}
                 className={`shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#C85A32] text-white'
-                    : 'bg-white text-[#334155] border border-[#FED7AA]'
+                    ? 'bg-[#2F5BEA] text-white'
+                    : 'bg-white text-[#334155] border border-[#D5DEFB]'
                 }`}
               >
                 {g.name} · {pct}%
@@ -524,7 +573,7 @@ export function HomeScreen({
                 type="button"
                 onClick={() => setPeriod(p)}
                 className={`px-2.5 py-1 text-[10.5px] font-semibold rounded-lg transition-all cursor-pointer ${
-                  period === p ? 'bg-white text-[#9A3B1E] shadow-xs' : 'text-[#64748B]'
+                  period === p ? 'bg-white text-[#1E3FB8] shadow-xs' : 'text-[#64748B]'
                 }`}
               >
                 {p === 'daily' ? 'Day' : p === 'weekly' ? 'Week' : 'Month'}
@@ -610,7 +659,7 @@ export function HomeScreen({
           <button
             type="button"
             onClick={() => onNavigate('leaks')}
-            className="text-[11.5px] font-bold text-[#9A3B1E] hover:underline cursor-pointer"
+            className="text-[11.5px] font-bold text-[#1E3FB8] hover:underline cursor-pointer"
           >
             See Leaks →
           </button>

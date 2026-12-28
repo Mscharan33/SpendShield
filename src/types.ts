@@ -149,6 +149,12 @@ export type ComputedLoanStatus = 'fully_paid' | 'partially_paid' | 'pending' | '
 
 export type UserPersona = 'IT Employee' | 'Fresher' | 'College Student' | 'Working Professional';
 
+export interface CashReminderSettings {
+  enabled: boolean;
+  hour: number; // 0-23, default 21 (9 PM)
+  lastDismissedDate?: string; // YYYY-MM-DD
+}
+
 export interface UserProfile {
   name: string;
   persona: UserPersona;
@@ -156,6 +162,7 @@ export interface UserProfile {
   monthlyBudget: number;
   hasCompletedOnboarding: boolean;
   joinedDate: string;
+  cashReminder?: CashReminderSettings;
 }
 
 export interface AppState {

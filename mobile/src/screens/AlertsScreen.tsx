@@ -5,16 +5,17 @@ import {
   Switch,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { PressableScale as TouchableOpacity } from '../components/motion';
 import { Ionicons } from '@expo/vector-icons';
 import { AppState, Subscription, SubscriptionFrequency, SubscriptionStatus } from '../types';
-import { computeSubscriptionSummary, isSubscriptionUnused, monthlyEquivalent } from '../lib/finance';
+import { advanceSubscriptionDate, computeSubscriptionSummary, isSubscriptionUnused, monthlyEquivalent } from '../lib/finance';
 import { addDaysISO, daysBetween, formatINR, formatShortDate, generateId, todayISO } from '../lib/format';
 import { Colors, Shadows } from '../theme';
 import { MerchantBadge } from '../components/MerchantBadge';
 import { EmptyState, FormError, InlineChip, SheetModal, formStyles, ScreenHeader } from '../components/ui';
+import { FadeInUp, animateNext } from '../components/motion';
 import { confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
 
@@ -135,7 +136,11 @@ export function AlertsScreen({
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 112 }} showsVerticalScrollIndicator={false}>
       <ScreenHeader
         title="Payments"
-        subtitle={`${summary.upcoming.length} due in the next 14 days`}
+        subtitle={
+          summary.overdue.length > 0
+            ? `${summary.overdue.length} overdue · ${summary.upcoming.length - summary.overdue.length} due in 14 days`
+            : `${summary.upcoming.length} due in the next 14 days`
+        }
         actionLabel="Add"
         onAction={openNew}
       />
@@ -158,10 +163,10 @@ export function AlertsScreen({
               <Ionicons name="shield-outline" size={18} color="#8B6217" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: '#17191C' }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
                 {summary.unused[0].name} unused for {daysBetween(summary.unused[0].lastUsedDate ?? today, today)}d
               </Text>
-              <Text style={{ fontSize: 11.5, color: '#4A4E55', marginTop: 2 }}>
+              <Text style={{ fontSize: 11.5, color: '#475467', marginTop: 2 }}>
                 Next debit {formatINR(summary.unused[0].amount)} on {formatShortDate(summary.unused[0].nextPaymentDate)}.
               </Text>
             </View>
@@ -180,7 +185,10 @@ export function AlertsScreen({
             ].map((t) => (
               <TouchableOpacity
                 key={t.id}
-                onPress={() => setFilter(t.id as AlertsFilter)}
+                onPress={() => {
+                  animateNext();
+                  setFilter(t.id as AlertsFilter);
+                }}
                 style={[styles.filterPill, filter === t.id && styles.filterPillActive]}
               >
                 <Text style={[styles.filterText, filter === t.id && { color: '#FFFFFF' }]}>{t.label}</Text>
@@ -191,12 +199,12 @@ export function AlertsScreen({
 
         {/* Subscription List */}
         {list.length > 0 ? (
-          list.map((sub) => {
+          list.map((sub, subIndex) => {
             const acc = accountMap.get(sub.paymentAccountId);
             const daysLeft = daysBetween(today, sub.nextPaymentDate);
             const unused = isSubscriptionUnused(sub, today);
             return (
-              <View key={sub.id} style={styles.subCard}>
+              <FadeInUp key={sub.id} delay={Math.min(subIndex, 6) * 60} style={styles.subCard}>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <MerchantBadge name={sub.name} category={sub.category} size="md" />
                   <View style={{ flex: 1 }}>
@@ -210,9 +218,9 @@ export function AlertsScreen({
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                       {sub.status === 'active' && (
-                        <View style={[styles.tag, { backgroundColor: daysLeft <= 4 && daysLeft >= 0 ? '#B4532F' : Colors.surfacePill }]}>
-                          <Text style={{ fontSize: 10.5, fontWeight: '700', color: daysLeft <= 4 && daysLeft >= 0 ? '#FFFFFF' : '#4A4E55' }}>
-                            {daysLeft === 0 ? 'Due today' : daysLeft > 0 ? `${daysLeft}d left` : formatShortDate(sub.nextPaymentDate)}
+                        <View style={[styles.tag, { backgroundColor: daysLeft < 0 ? Colors.roseDark : daysLeft <= 4 ? '#2F5BEA' : Colors.surfacePill }]}>
+                          <Text style={{ fontSize: 10.5, fontWeight: '700', color: daysLeft <= 4 ? '#FFFFFF' : '#475467' }}>
+                            {daysLeft === 0 ? 'Due today' : daysLeft > 0 ? `${daysLeft}d left` : `Overdue ${-daysLeft}d`}
                           </Text>
                         </View>
                       )}
@@ -242,10 +250,22 @@ export function AlertsScreen({
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
                   <InlineChip tone="neutral" label="Edit" onPress={() => openEdit(sub)} />
+                  {sub.status === 'active' && !sub.isAutoPay && daysLeft <= 14 && (
+                    <InlineChip
+                      tone="sage"
+                      icon="checkmark-circle-outline"
+                      label="Mark paid"
+                      onPress={() => {
+                        const next = advanceSubscriptionDate(sub);
+                        onUpdateSubscription(next);
+                        onToast(`${sub.name} paid. Next due ${formatShortDate(next.nextPaymentDate)}`);
+                      }}
+                    />
+                  )}
                   {sub.status === 'active' && (
                     <>
                       <InlineChip
-                        tone="terracotta"
+                        tone="primary"
                         icon="notifications-outline"
                         label={`${sub.reminderDaysBefore}d alert`}
                         onPress={() => onToast(`Reminder active: ${sub.reminderDaysBefore}d before ${sub.name}`)}
@@ -275,7 +295,7 @@ export function AlertsScreen({
                     />
                   )}
                 </View>
-              </View>
+              </FadeInUp>
             );
           })
         ) : (
@@ -320,8 +340,8 @@ export function AlertsScreen({
           <TextInput style={formStyles.input} value={nextDate} onChangeText={setNextDate} />
         </View>
         <View style={styles.switchRow}>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: '#17191C' }}>Auto-pay mandate active</Text>
-          <Switch value={isAutoPay} onValueChange={setIsAutoPay} trackColor={{ false: '#D9D9D5', true: '#FDBA74' }} thumbColor={isAutoPay ? Colors.terracotta : '#FFFFFF'} />
+          <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>Auto-pay mandate active</Text>
+          <Switch value={isAutoPay} onValueChange={setIsAutoPay} trackColor={{ false: '#D5DBE3', true: '#8FA8F5' }} thumbColor={isAutoPay ? Colors.primary : '#FFFFFF'} />
         </View>
         <FormError message={formError} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -403,16 +423,16 @@ const styles = StyleSheet.create({
   kpiLabel: { fontSize: 10.5, color: Colors.peachText },
   kpiVal: { fontSize: 17.5, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   body: { padding: 16, gap: 12 },
-  warnCard: { flexDirection: 'row', gap: 10, backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#EAD9B0', borderRadius: 18, padding: 13 },
+  warnCard: { flexDirection: 'row', gap: 10, backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#E3E8EF', borderRadius: 18, padding: 13 },
   warnIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center' },
-  filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#EEEEEB' },
+  filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#EDF0F5' },
   filterPillActive: { backgroundColor: Colors.ink },
-  filterText: { fontSize: 11.5, fontWeight: '700', color: '#4A4E55', textTransform: 'capitalize' },
-  subCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E7E7E4', padding: 14 },
-  subName: { fontSize: 14, fontWeight: '700', color: '#17191C', flex: 1, marginRight: 8 },
-  subAmt: { fontSize: 14.5, fontWeight: '700', color: '#17191C' },
-  mutedSmall: { fontSize: 11, color: '#6B6F76', marginTop: 1, textTransform: 'capitalize' },
+  filterText: { fontSize: 11.5, fontWeight: '700', color: '#475467', textTransform: 'capitalize' },
+  subCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E3E8EF', padding: 14 },
+  subName: { fontSize: 14, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 },
+  subAmt: { fontSize: 14.5, fontWeight: '700', color: '#0F172A' },
+  mutedSmall: { fontSize: 11, color: '#667085', marginTop: 1, textTransform: 'capitalize' },
   tag: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E7E4', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3E8EF', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   deleteBtn: { width: 48, borderRadius: 16, backgroundColor: '#FCECE9', borderWidth: 1, borderColor: '#E8C8C3', alignItems: 'center', justifyContent: 'center' },
 });

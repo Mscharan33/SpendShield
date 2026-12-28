@@ -19,7 +19,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-40 px-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-1.5 bg-white/95 backdrop-blur-md border-t border-[#ECE3D8] shadow-[0_-6px_24px_-12px_rgba(45,28,18,0.1)]"
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-40 px-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-1.5 bg-white/95 backdrop-blur-md border-t border-[#E3E8EF] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.1)]"
     >
       <div className="grid grid-cols-5 items-end relative">
         <NavItem
@@ -42,17 +42,17 @@ export function BottomNav({
             onClick={() => onSelectTab('gullak')}
             aria-label="Gullak savings"
             aria-current={activeTab === 'gullak' ? 'page' : undefined}
-            className={`-mt-7 w-[58px] h-[58px] rounded-full flex items-center justify-center transition-all duration-200 border-[4px] border-[#F8FAFC] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A32]/50 ${
+            className={`-mt-7 w-[58px] h-[58px] rounded-full flex items-center justify-center transition-all duration-200 border-[4px] border-[#F8FAFC] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F5BEA]/50 ${
               activeTab === 'gullak'
-                ? 'bg-gradient-to-br from-[#DF734B] via-[#C85A32] to-[#9A3B1E] scale-105 shadow-[0_12px_24px_-6px_rgba(200,90,50,0.6)]'
-                : 'bg-gradient-to-br from-[#E07A52] to-[#B44A26] hover:scale-[1.04] shadow-[0_8px_18px_-6px_rgba(154,59,30,0.48)]'
+                ? 'bg-gradient-to-br from-[#4A72F0] via-[#2F5BEA] to-[#1E3FB8] scale-105 shadow-[0_12px_24px_-6px_rgba(200,90,50,0.6)]'
+                : 'bg-gradient-to-br from-[#4A72F0] to-[#1E3FB8] hover:scale-[1.04] shadow-[0_8px_18px_-6px_rgba(154,59,30,0.48)]'
             }`}
           >
             <GullakIcon variant="cream" className="w-7 h-7" />
           </button>
           <span
             className={`text-[10px] font-bold tracking-[0.04em] mt-1 leading-none whitespace-nowrap ${
-              activeTab === 'gullak' ? 'text-[#9A3B1E]' : 'text-[#64748B]'
+              activeTab === 'gullak' ? 'text-[#1E3FB8]' : 'text-[#64748B]'
             }`}
           >
             GULLAK
@@ -99,13 +99,13 @@ function NavItem({
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors cursor-pointer min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C85A32]/40 ${
-        active ? 'text-[#9A3B1E]' : 'text-[#6C625A] hover:text-[#1F1B18]'
+      className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors cursor-pointer min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2F5BEA]/40 ${
+        active ? 'text-[#1E3FB8]' : 'text-[#667085] hover:text-[#0F172A]'
       }`}
     >
       <div
         className={`relative flex items-center justify-center w-9 h-7 rounded-full transition-colors ${
-          active ? 'bg-[#FFF0E6]' : 'bg-transparent'
+          active ? 'bg-[#E4EAFE]' : 'bg-transparent'
         }`}
       >
         <Icon className="w-[19px] h-[19px]" strokeWidth={active ? 2.3 : 1.8} />

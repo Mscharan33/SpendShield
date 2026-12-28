@@ -1,5 +1,6 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { PressableScale as TouchableOpacity } from './motion';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavTab } from '../types';
@@ -51,6 +52,18 @@ function NavItem({
   onPress: () => void;
   badge?: number;
 }) {
+  const bounce = useRef(new Animated.Value(1)).current;
+  const bar = useRef(new Animated.Value(active ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(bar, { toValue: active ? 1 : 0, duration: 200, useNativeDriver: true }).start();
+    if (active) {
+      Animated.sequence([
+        Animated.timing(bounce, { toValue: 1.25, duration: 110, useNativeDriver: true }),
+        Animated.spring(bounce, { toValue: 1, friction: 4, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [active]);
+
   return (
     <TouchableOpacity
       activeOpacity={0.75}
@@ -60,18 +73,19 @@ function NavItem({
       accessibilityLabel={badge > 0 ? `${label}, ${badge} new` : label}
       accessibilityState={{ selected: active }}
     >
-      <View style={styles.iconWrap}>
+      <Animated.View style={[styles.indicator, { opacity: bar, transform: [{ scaleX: bar }] }]} />
+      <Animated.View style={[styles.iconWrap, { transform: [{ scale: bounce }] }]}>
         {icon ? (
-          <Ionicons name={icon} size={22} color={active ? Colors.terracotta : Colors.muted} />
+          <Ionicons name={icon} size={22} color={active ? Colors.primary : Colors.muted} />
         ) : (
-          <GullakIcon size={24} color={active ? Colors.terracotta : Colors.muted} />
+          <GullakIcon size={24} color={active ? Colors.primary : Colors.muted} />
         )}
         {badge > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text>
           </View>
         )}
-      </View>
+      </Animated.View>
       <Text numberOfLines={1} style={[styles.label, active && styles.labelActive]}>
         {label}
       </Text>
@@ -83,9 +97,10 @@ const styles = StyleSheet.create({
   container: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 6 },
   row: { flexDirection: 'row' },
   item: { flex: 1, alignItems: 'center', paddingVertical: 2 },
+  indicator: { position: 'absolute', top: -6, width: 28, height: 3, borderRadius: 2, backgroundColor: Colors.primary },
   iconWrap: { width: 36, height: 26, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -2, right: 2, minWidth: 15, height: 15, borderRadius: 8, paddingHorizontal: 3, backgroundColor: Colors.rose, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '700' },
   label: { fontSize: 11, color: Colors.muted, marginTop: 2 },
-  labelActive: { color: Colors.terracotta, fontWeight: '600' },
+  labelActive: { color: Colors.primary, fontWeight: '600' },
 });

@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { PressableScale as TouchableOpacity } from './motion';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../theme';
 import { formStyles } from './ui';
@@ -19,7 +20,7 @@ export class ErrorBoundary extends React.Component<
     if (!this.state.error) return this.props.children;
     return (
       <View style={styles.wrap}>
-        <Ionicons name="alert-circle-outline" size={44} color={Colors.terracotta} />
+        <Ionicons name="alert-circle-outline" size={44} color={Colors.primary} />
         <Text style={styles.title}>Something went wrong</Text>
         <Text style={styles.body}>Your saved data is still on this device.</Text>
         <Text style={styles.detail} numberOfLines={3}>

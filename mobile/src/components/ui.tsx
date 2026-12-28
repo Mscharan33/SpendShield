@@ -1,5 +1,9 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
+  PanResponder,
+  useWindowDimensions,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -7,10 +11,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   ViewStyle,
 } from 'react-native';
+import { PressableScale as TouchableOpacity } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
@@ -18,6 +22,9 @@ import { Colors, DONUT_COLORS } from '../theme';
 import { formatCompactINR } from '../lib/format';
 
 /** Current toast text. Sheets render it too, because a native Modal covers the root toast. */
+// SVG text defaults to a serif face on the web, so name a sans one.
+const CHART_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : undefined;
+
 export const ToastContext = createContext<string | null>(null);
 
 export function ScreenHeader({
@@ -72,7 +79,7 @@ export function EmptyState({
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Ionicons name={icon} size={24} color={Colors.terracottaDark} />
+        <Ionicons name={icon} size={24} color={Colors.primaryDark} />
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyBody}>{body}</Text>
@@ -85,8 +92,8 @@ export function EmptyState({
 
 export function PillProgressBar({
   percent,
-  color = Colors.terracotta,
-  trackColor = '#EFE9E0',
+  color = Colors.primary,
+  trackColor = '#EDF0F5',
   height = 10,
 }: {
   percent: number;
@@ -94,10 +101,28 @@ export function PillProgressBar({
   trackColor?: string;
   height?: number;
 }) {
-  const safe = Math.min(100, Math.max(percent > 0 ? 4 : 0, Math.round(percent)));
+  const pct = Number.isFinite(percent) ? percent : 0;
+  const safe = Math.min(100, Math.max(pct > 0 ? 4 : 0, Math.round(pct)));
+  const filled = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(filled, {
+      toValue: safe,
+      duration: 700,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [safe]);
   return (
     <View style={[styles.track, { height, backgroundColor: trackColor }]}>
-      <View style={[styles.fill, { width: `${safe}%`, backgroundColor: color }]} />
+      <Animated.View
+        style={[
+          styles.fill,
+          {
+            width: filled.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }),
+            backgroundColor: color,
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -106,13 +131,13 @@ export function InlineChip({
   label,
   icon,
   onPress,
-  tone = 'terracotta',
+  tone = 'primary',
   style,
 }: {
   label: string;
   icon?: React.ComponentProps<typeof Ionicons>['name'];
   onPress?: () => void;
-  tone?: 'terracotta' | 'neutral' | 'sage' | 'solid';
+  tone?: 'primary' | 'neutral' | 'sage' | 'solid';
   style?: ViewStyle;
 }) {
   const bg =
@@ -122,15 +147,15 @@ export function InlineChip({
       ? Colors.sageSoft
       : tone === 'neutral'
       ? Colors.surfacePill
-      : '#F6E9E3';
+      : '#E4EAFE';
   const fg =
     tone === 'solid'
       ? '#FFFFFF'
       : tone === 'sage'
       ? Colors.sage
       : tone === 'neutral'
-      ? '#17191C'
-      : '#964325';
+      ? '#0F172A'
+      : '#1E3FB8';
 
   return (
     <TouchableOpacity
@@ -161,16 +186,74 @@ export function SheetModal({
 }) {
   const insets = useSafeAreaInsets();
   const toast = useContext(ToastContext);
+  const { height: windowHeight } = useWindowDimensions();
+  // The sheet stays mounted while it slides away, so closing can animate too.
+  const [mounted, setMounted] = useState(open);
+  const progress = useRef(new Animated.Value(0)).current;
+  const drag = useRef(new Animated.Value(0)).current;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (open) {
+      drag.setValue(0);
+      setMounted(true);
+      Animated.spring(progress, {
+        toValue: 1,
+        speed: 14,
+        bounciness: 3,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(progress, {
+        toValue: 0,
+        duration: 220,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) setMounted(false);
+      });
+    }
+  }, [open]);
+
+  // Pull the header down to dismiss.
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 110 || g.vy > 0.9) {
+          onCloseRef.current();
+        } else {
+          Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+      },
+    })
+  ).current;
+
+  const translateY = Animated.add(
+    progress.interpolate({ inputRange: [0, 1], outputRange: [windowHeight, 0] }),
+    drag
+  );
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.modalBackdrop}
       >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.sheetHeader}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: progress }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        </Animated.View>
+        <Animated.View
+          pointerEvents={open ? 'auto' : 'none'}
+          style={[styles.sheet, { transform: [{ translateY }] }]}
+        >
+          <View style={styles.sheetHeader} {...pan.panHandlers}>
             <View style={{ flex: 1, paddingRight: 12 }}>
               <View style={styles.handle} />
               <Text style={styles.sheetTitle} numberOfLines={1}>
@@ -197,9 +280,13 @@ export function SheetModal({
           >
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
         {toast ? (
-          <View pointerEvents="none" style={[styles.sheetToast, { top: insets.top + 12 }]}>
+          <View
+            pointerEvents="none"
+            accessibilityLiveRegion="polite"
+            style={[styles.sheetToast, { top: insets.top + 12 }]}
+          >
             <Text style={styles.sheetToastText}>{toast}</Text>
           </View>
         ) : null}
@@ -322,9 +409,10 @@ export function AreaSparkline({
           <SvgText
             x={p.x}
             y={height - 6}
+            fontFamily={CHART_FONT}
             fontSize={10.5}
             fontWeight="600"
-            fill="#6B6F76"
+            fill="#667085"
             textAnchor="middle"
           >
             {p.label}
@@ -332,6 +420,7 @@ export function AreaSparkline({
           <SvgText
             x={p.x}
             y={Math.max(11, p.y - 8)}
+            fontFamily={CHART_FONT}
             fontSize={9.5}
             fontWeight="700"
             fill={Colors.sage}
@@ -354,7 +443,7 @@ export const formStyles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: '#D9D9D5',
+    borderColor: '#D5DBE3',
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     paddingHorizontal: 13,
@@ -363,7 +452,7 @@ export const formStyles = StyleSheet.create({
     color: Colors.inkSlate,
   },
   primaryBtn: {
-    backgroundColor: Colors.terracotta,
+    backgroundColor: Colors.primary,
     borderRadius: 16,
     paddingVertical: 13,
     paddingHorizontal: 16,
@@ -424,9 +513,9 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.48)',
     justifyContent: 'flex-end',
   },
+  scrim: { backgroundColor: 'rgba(15,23,42,0.48)' },
   sheet: {
     backgroundColor: Colors.surfaceMuted,
     borderTopLeftRadius: 20,
@@ -452,7 +541,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 999,
-    backgroundColor: '#D9D9D5',
+    backgroundColor: '#D5DBE3',
     alignSelf: 'center',
     marginBottom: 10,
   },
@@ -463,7 +552,7 @@ const styles = StyleSheet.create({
   },
   sheetSubtitle: {
     fontSize: 12,
-    color: '#6B6F76',
+    color: '#667085',
     marginTop: 2,
   },
   closeBtn: {
@@ -497,14 +586,14 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#D9D9D5',
+    borderColor: '#D5DBE3',
     padding: 24,
   },
   emptyIcon: {
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: Colors.terracottaTint,
+    backgroundColor: Colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -513,7 +602,7 @@ const styles = StyleSheet.create({
   sheetToast: {
     position: 'absolute',
     alignSelf: 'center',
-    backgroundColor: '#17191C',
+    backgroundColor: '#0F172A',
     borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 10,

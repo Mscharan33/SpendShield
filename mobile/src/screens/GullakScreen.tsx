@@ -7,9 +7,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { PressableScale as TouchableOpacity } from '../components/motion';
 import { Ionicons } from '@expo/vector-icons';
 import { AppState, GoalContribution, GoalStatus, SavingsGoal } from '../types';
 import { computeGoalSaved, computeGullakSummary } from '../lib/finance';
@@ -26,7 +26,7 @@ import {
   todayISO,
 } from '../lib/format';
 import { Colors, Shadows } from '../theme';
-import { GoldCoinIcon } from '../components/BrandIcons';
+import { GoldCoinIcon, GullakArt } from '../components/BrandIcons';
 import {
   AreaSparkline,
   EmptyState,
@@ -37,6 +37,7 @@ import {
   formStyles,
   ScreenHeader,
 } from '../components/ui';
+import { FadeInUp, animateNext } from '../components/motion';
 import { confirmDestructive } from '../lib/confirm';
 import { isValidISODate, parseAmount } from '../lib/validate';
 
@@ -225,7 +226,7 @@ export function GullakScreen({
           >
             <GoldCoinIcon size={24} />
           </Animated.View>
-          <Image source={require('../../assets/gullak-hero.jpg')} style={styles.potImg} resizeMode="contain" />
+          <GullakArt size={74} coin={false} />
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={styles.mutedSmall}>Total saved</Text>
@@ -245,7 +246,7 @@ export function GullakScreen({
               <Text style={styles.mutedSmall}>Savings growth</Text>
               <Text style={{ fontSize: 21, fontWeight: '700', color: Colors.sage, marginTop: 2 }}>
                 +{formatINR(summary.monthlyContributions)}{' '}
-                <Text style={{ fontSize: 11.5, fontWeight: '500', color: '#6B6F76' }}>this month</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '500', color: '#667085' }}>this month</Text>
               </Text>
             </View>
             <View style={styles.activeBadge}>
@@ -263,7 +264,10 @@ export function GullakScreen({
             {(['all', 'active', 'paused', 'completed'] as const).map((status) => (
               <TouchableOpacity
                 key={status}
-                onPress={() => setFilter(status)}
+                onPress={() => {
+                  animateNext();
+                  setFilter(status);
+                }}
                 style={[styles.filterPill, filter === status && styles.filterPillActive]}
               >
                 <Text style={[styles.filterText, filter === status && { color: '#FFFFFF' }]}>
@@ -288,13 +292,13 @@ export function GullakScreen({
             onAction={openNewGoal}
           />
         )}
-        {visibleGoals.map((goal) => {
+        {visibleGoals.map((goal, goalIndex) => {
           const saved = computeGoalSaved(goal);
           const pct = percent(saved, goal.targetAmount);
           const rem = Math.max(0, goal.targetAmount - saved);
           const daysLeft = Math.max(0, daysBetween(today, goal.deadline));
           return (
-            <View key={goal.id} style={[styles.card, Shadows.card, goal.status === 'paused' && { opacity: 0.72 }]}>
+            <FadeInUp key={goal.id} delay={Math.min(goalIndex, 6) * 70} style={[styles.card, Shadows.card, goal.status === 'paused' && { opacity: 0.72 }]}>
               <View style={styles.rowBetween}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                   <View
@@ -302,14 +306,14 @@ export function GullakScreen({
                       styles.goalIcon,
                       {
                         backgroundColor:
-                          goal.status === 'completed' ? Colors.sageSoft : goal.status === 'paused' ? Colors.surfacePill : '#F6E9E3',
+                          goal.status === 'completed' ? Colors.sageSoft : goal.status === 'paused' ? Colors.surfacePill : '#E4EAFE',
                       },
                     ]}
                   >
                     <Ionicons
                       name={getGoalIcon(goal.category)}
                       size={18}
-                      color={goal.status === 'completed' ? Colors.sage : goal.status === 'paused' ? '#6B6F76' : '#964325'}
+                      color={goal.status === 'completed' ? Colors.sage : goal.status === 'paused' ? '#667085' : '#1E3FB8'}
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -320,10 +324,10 @@ export function GullakScreen({
                 <View
                   style={[
                     styles.statusPill,
-                    { backgroundColor: goal.status === 'completed' ? Colors.sageLight : goal.status === 'paused' ? '#E7E7E4' : Colors.ink },
+                    { backgroundColor: goal.status === 'completed' ? Colors.sageLight : goal.status === 'paused' ? '#E3E8EF' : Colors.ink },
                   ]}
                 >
-                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: goal.status === 'paused' ? '#4A4E55' : '#FFFFFF' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: goal.status === 'paused' ? '#475467' : '#FFFFFF' }}>
                     {goal.status === 'completed' ? 'Completed' : goal.status === 'paused' ? 'Paused' : `${daysLeft}d · ${pct}%`}
                   </Text>
                 </View>
@@ -338,7 +342,7 @@ export function GullakScreen({
                   <Text style={styles.mutedSmall}>Saved / goal</Text>
                   <Text style={styles.statNum}>
                     {formatINR(saved)}{' '}
-                    <Text style={{ fontSize: 10, color: '#6B6F76', fontWeight: '500' }}>of {formatCompactINR(goal.targetAmount)}</Text>
+                    <Text style={{ fontSize: 10, color: '#667085', fontWeight: '500' }}>of {formatCompactINR(goal.targetAmount)}</Text>
                   </Text>
                 </View>
               </View>
@@ -346,7 +350,7 @@ export function GullakScreen({
               <View style={{ marginVertical: 12 }}>
                 <PillProgressBar
                   percent={pct}
-                  color={goal.status === 'completed' ? Colors.sageLight : goal.status === 'paused' ? '#A59A8F' : '#B4532F'}
+                  color={goal.status === 'completed' ? Colors.sageLight : goal.status === 'paused' ? '#A59A8F' : '#2F5BEA'}
                   height={11}
                 />
               </View>
@@ -375,7 +379,7 @@ export function GullakScreen({
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${goal.name}`}
                 >
-                  <Ionicons name="pencil-outline" size={14} color="#4A4E55" />
+                  <Ionicons name="pencil-outline" size={14} color="#475467" />
                 </TouchableOpacity>
                 {goal.status !== 'completed' && (
                   <TouchableOpacity
@@ -392,12 +396,12 @@ export function GullakScreen({
                     <Ionicons
                       name={goal.status === 'paused' ? 'play-outline' : 'pause-outline'}
                       size={14}
-                      color="#4A4E55"
+                      color="#475467"
                     />
                   </TouchableOpacity>
                 )}
               </View>
-            </View>
+            </FadeInUp>
           );
         })}
       </View>
@@ -468,7 +472,7 @@ export function GullakScreen({
             <TouchableOpacity
               key={amt}
               onPress={() => setDepAmount(String(amt))}
-              style={[styles.amtPill, depAmount === String(amt) && { backgroundColor: '#17191C' }]}
+              style={[styles.amtPill, depAmount === String(amt) && { backgroundColor: '#0F172A' }]}
             >
               <Text style={[styles.filterText, depAmount === String(amt) && { color: '#FFFFFF' }]}>+₹{amt}</Text>
             </TouchableOpacity>
@@ -532,7 +536,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.canvas },
   hero: { paddingHorizontal: 16, paddingBottom: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  eyebrow: { fontSize: 10.5, fontWeight: '700', color: '#FED7AA' },
+  eyebrow: { fontSize: 10.5, fontWeight: '700', color: '#D5DEFB' },
   heroTitle: { fontSize: 23, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   newBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   newBtnText: { fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' },
@@ -540,19 +544,19 @@ const styles = StyleSheet.create({
   potBox: { width: 76, height: 76, borderRadius: 16, backgroundColor: Colors.cream, alignItems: 'center', justifyContent: 'center' },
   potImg: { width: 70, height: 70, borderRadius: 14 },
   body: { padding: 16, gap: 14 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 24, borderWidth: 1, borderColor: '#E7E7E4', padding: 16 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 24, borderWidth: 1, borderColor: '#E3E8EF', padding: 16 },
   activeBadge: { backgroundColor: Colors.sageSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   filterPill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: Colors.borderLight },
   filterPillActive: { backgroundColor: Colors.ink },
-  filterText: { fontSize: 12, fontWeight: '700', color: '#4A4E55' },
+  filterText: { fontSize: 12, fontWeight: '700', color: '#475467' },
   goalIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  goalTitle: { fontSize: 14.5, fontWeight: '700', color: '#17191C' },
-  mutedSmall: { fontSize: 11, color: '#6B6F76' },
+  goalTitle: { fontSize: 14.5, fontWeight: '700', color: '#0F172A' },
+  mutedSmall: { fontSize: 11, color: '#667085' },
   statusPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  statBox: { flex: 1, borderRadius: 13, borderWidth: 1.5, backgroundColor: '#F7F7F5', paddingHorizontal: 12, paddingVertical: 9 },
-  statNum: { fontSize: 15.5, fontWeight: '700', color: '#17191C', marginTop: 2 },
+  statBox: { flex: 1, borderRadius: 13, borderWidth: 1.5, backgroundColor: '#F8FAFC', paddingHorizontal: 12, paddingVertical: 9 },
+  statNum: { fontSize: 15.5, fontWeight: '700', color: '#0F172A', marginTop: 2 },
   iconCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.surfacePill, alignItems: 'center', justifyContent: 'center' },
   amtPill: { flex: 1, paddingVertical: 9, borderRadius: 999, backgroundColor: Colors.surfacePill, alignItems: 'center' },
   deleteBtn: { width: 48, borderRadius: 16, backgroundColor: '#FCECE9', borderWidth: 1, borderColor: '#E8C8C3', alignItems: 'center', justifyContent: 'center' },
-  histRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EFEFEC' },
+  histRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EEF2F6' },
 });

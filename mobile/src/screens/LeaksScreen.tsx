@@ -4,9 +4,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { PressableScale as TouchableOpacity } from '../components/motion';
 import { Ionicons } from '@expo/vector-icons';
 import { AppState, CategoryBudget, ExpenseCategory, Transaction } from '../types';
 import {
@@ -20,6 +20,7 @@ import {
 } from '../lib/finance';
 import { currentMonthKey, formatCompactINR, formatINR, formatShortDate } from '../lib/format';
 import { Colors, Shadows } from '../theme';
+import { FadeInUp, GrowBar, animateNext } from '../components/motion';
 import { MerchantBadge } from '../components/MerchantBadge';
 import { EmptyState, FormError, PillProgressBar, SheetModal, formStyles, ScreenHeader } from '../components/ui';
 import { parseAmount } from '../lib/validate';
@@ -116,7 +117,10 @@ export function LeaksScreen({
           ].map((t) => (
             <TouchableOpacity
               key={t.id}
-              onPress={() => setSubView(t.id as typeof subView)}
+              onPress={() => {
+                animateNext();
+                setSubView(t.id as typeof subView);
+              }}
               style={[styles.segBtn, subView === t.id && styles.segBtnActive]}
             >
               <Text style={[styles.segText, subView === t.id && styles.segTextActive]}>{t.label}</Text>
@@ -157,11 +161,11 @@ export function LeaksScreen({
                 {monthlySeries.map((m, idx) => (
                   <View key={m.monthKey} style={styles.column}>
                     <Text style={styles.columnVal}>{formatCompactINR(m.expenses)}</Text>
-                    <View
+                    <GrowBar
+                      height={Math.max(4, Math.round((m.expenses / maxMonthlyExpense) * 96))}
                       style={[
                         styles.columnBar,
-                        { height: Math.max(4, Math.round((m.expenses / maxMonthlyExpense) * 96)) },
-                        idx === monthlySeries.length - 1 && { backgroundColor: Colors.terracotta },
+                        idx === monthlySeries.length - 1 && { backgroundColor: Colors.primary },
                       ]}
                     />
                     <Text style={styles.mutedSmall}>{m.label}</Text>
@@ -183,7 +187,7 @@ export function LeaksScreen({
                       <Text style={styles.mutedSmall}>{g.count} small orders · Avg {formatINR(g.avg)}</Text>
                     </View>
                     <Text style={{ fontSize: 14, fontWeight: '700', color: Colors.ink }}>{formatINR(g.total)}</Text>
-                    <Ionicons name="chevron-forward" size={16} color="#8E9299" />
+                    <Ionicons name="chevron-forward" size={16} color="#7A8394" />
                   </TouchableOpacity>
                 ))
               ) : (
@@ -243,7 +247,7 @@ export function LeaksScreen({
                           style={{
                             fontSize: 10.5,
                             fontWeight: '700',
-                            color: b.status === 'exceeded' ? '#FFFFFF' : b.status === 'warning' ? '#17191C' : Colors.sage,
+                            color: b.status === 'exceeded' ? '#FFFFFF' : b.status === 'warning' ? '#0F172A' : Colors.sage,
                           }}
                         >
                           {b.pct}% spent
@@ -256,7 +260,7 @@ export function LeaksScreen({
                           styles.miniStat,
                           over > 0
                             ? { backgroundColor: '#FCECE9', borderColor: Colors.roseDark }
-                            : { backgroundColor: '#F7F7F5', borderColor: '#D8A64E' },
+                            : { backgroundColor: '#F8FAFC', borderColor: '#D8A64E' },
                         ]}
                       >
                         <Text style={styles.mutedSmall}>{over > 0 ? 'Over budget' : 'Left this month'}</Text>
@@ -296,7 +300,7 @@ export function LeaksScreen({
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={styles.listTitle}>{formatINR(m.amount)}</Text>
                   {m.deltaPercent !== null && (
-                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: m.deltaPercent > 0 ? '#B4532F' : Colors.sage }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: m.deltaPercent > 0 ? '#2F5BEA' : Colors.sage }}>
                       {m.deltaPercent > 0 ? '+' : ''}{m.deltaPercent}% MoM
                     </Text>
                   )}
@@ -309,11 +313,11 @@ export function LeaksScreen({
         {subView === 'ledger' && (
           <View style={{ gap: 10 }}>
             <View style={styles.searchBox}>
-              <Ionicons name="search-outline" size={16} color="#8E9299" />
+              <Ionicons name="search-outline" size={16} color="#7A8394" />
               <TextInput
                 style={styles.searchInput}
                 placeholder="Search merchant or category…"
-                placeholderTextColor="#8E9299"
+                placeholderTextColor="#7A8394"
                 value={searchQuery}
                 onChangeText={setSearchQuery}
               />
@@ -323,7 +327,10 @@ export function LeaksScreen({
                 {(['all', 'discretionary', 'essential'] as const).map((f) => (
                   <TouchableOpacity
                     key={f}
-                    onPress={() => setNecessityFilter(f)}
+                    onPress={() => {
+                      animateNext();
+                      setNecessityFilter(f);
+                    }}
                     style={[styles.filterPill, necessityFilter === f && styles.filterPillActive]}
                   >
                     <Text style={[styles.filterPillText, necessityFilter === f && { color: Colors.cream }]}>
@@ -405,16 +412,16 @@ const styles = StyleSheet.create({
   kpiLabel: { fontSize: 10.5, color: Colors.peachText },
   kpiVal: { fontSize: 18, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
   body: { padding: 16, gap: 14 },
-  segment: { flexDirection: 'row', backgroundColor: '#EEEEEB', borderRadius: 999, padding: 4 },
+  segment: { flexDirection: 'row', backgroundColor: '#EDF0F5', borderRadius: 999, padding: 4 },
   segBtn: { flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center' },
   segBtnActive: { backgroundColor: '#FFFFFF' },
   segText: { fontSize: 12, fontWeight: '600', color: Colors.muted },
   segTextActive: { color: Colors.ink, fontWeight: '700' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E7E7E4', padding: 16 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E3E8EF', padding: 16 },
   cardTitle: { fontSize: 14.5, fontWeight: '700', color: Colors.ink },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: '#17191C' },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: '#0F172A' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  mutedSmall: { fontSize: 11, color: '#6B6F76' },
+  mutedSmall: { fontSize: 11, color: '#667085' },
   bubbleWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 12, paddingVertical: 12 },
   bubble: { alignItems: 'center', justifyContent: 'center', padding: 8 },
   bubbleCat: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.9)' },
@@ -430,20 +437,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E7E7E4',
+    borderColor: '#E3E8EF',
     padding: 12,
   },
-  listTitle: { fontSize: 13.5, fontWeight: '700', color: '#17191C' },
+  listTitle: { fontSize: 13.5, fontWeight: '700', color: '#0F172A' },
   cleanBanner: { backgroundColor: Colors.sageSoft, borderRadius: 16, padding: 14 },
-  spikeCard: { backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#EAD9B0', borderRadius: 14, padding: 14, gap: 8 },
+  spikeCard: { backgroundColor: '#FBF2DD', borderWidth: 1, borderColor: '#E3E8EF', borderRadius: 14, padding: 14, gap: 8 },
   spikeRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 14, padding: 11 },
-  spikePill: { backgroundColor: '#B4532F', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  spikePill: { backgroundColor: '#2F5BEA', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   statusPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   miniStat: { flex: 1, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 10, paddingVertical: 8 },
-  miniStatVal: { fontSize: 15, fontWeight: '700', color: '#17191C', marginTop: 2 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E7E4', borderRadius: 999, paddingHorizontal: 14 },
-  searchInput: { flex: 1, paddingVertical: 10, fontSize: 13, color: '#17191C' },
+  miniStatVal: { fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 2 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3E8EF', borderRadius: 999, paddingHorizontal: 14 },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 13, color: '#0F172A' },
   filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: Colors.surfacePill },
-  filterPillActive: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#17191C' },
-  filterPillText: { fontSize: 11.5, fontWeight: '700', color: '#4A4E55' },
+  filterPillActive: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#0F172A' },
+  filterPillText: { fontSize: 11.5, fontWeight: '700', color: '#475467' },
 });

@@ -6,15 +6,16 @@ import {
   Switch,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { PressableScale as TouchableOpacity } from './motion';
 import { Ionicons } from '@expo/vector-icons';
 import { Account, Transaction, TransactionType } from '../types';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/seed';
 import { guessCategory } from '../lib/finance';
 import { generateId, todayISO } from '../lib/format';
 import { isSarvamConfigured, parseNaturalExpense, transcribeAudio } from '../lib/sarvam';
+import { haptics } from '../lib/haptics';
 import { MAX_RECORDING_MS, startRecording, stopRecording } from '../lib/audio';
 import { Colors } from '../theme';
 import { FormError, SheetModal, formStyles } from './ui';
@@ -26,6 +27,7 @@ interface QuickAddModalProps {
   onClose: () => void;
   accounts: Account[];
   defaultType?: TransactionType;
+  defaultPaymentMethod?: Transaction['paymentMethod'];
   editingTx?: Transaction | null;
   onSave: (tx: Transaction) => void;
   onDelete?: (txId: string) => void;
@@ -40,6 +42,7 @@ export function QuickAddModal({
   onClose,
   accounts,
   defaultType = 'expense',
+  defaultPaymentMethod,
   editingTx,
   onSave,
   onDelete,
@@ -82,9 +85,20 @@ export function QuickAddModal({
       setMerchant(draft.merchant);
       setCategory(draft.category);
       setIsNecessary(draft.isNecessary);
+      if (draft.paymentMethod) {
+        setPaymentMethod(draft.paymentMethod);
+        if (draft.paymentMethod === 'Cash') {
+          const cashAcc = accounts.find((a) => a.type === 'cash');
+          if (cashAcc) setAccountId(cashAcc.id);
+        }
+      }
       setNote(draft.note ?? raw);
       setAiInput('');
-      setAiSuccess(`Filled: ${draft.merchant} · ₹${draft.amount} · ${draft.category}`);
+      setAiSuccess(
+        `Filled: ${draft.merchant} · ₹${draft.amount} · ${draft.category}${
+          draft.paymentMethod ? ` · ${draft.paymentMethod}` : ''
+        }`
+      );
     } catch (e) {
       if (requestId !== parseRequest.current) return;
       setError(e instanceof Error ? e.message : 'Sarvam parse failed.');
@@ -176,13 +190,16 @@ export function QuickAddModal({
           : 'Food & Dining'
       );
       setDate(todayISO());
-      setAccountId(accounts[0]?.id ?? '');
+      const preferredMethod = defaultPaymentMethod ?? 'UPI';
+      const cashAcc =
+        preferredMethod === 'Cash' ? accounts.find((a) => a.type === 'cash') : undefined;
+      setAccountId(cashAcc?.id ?? accounts[0]?.id ?? '');
       setToAccountId(accounts[1]?.id ?? accounts[0]?.id ?? '');
-      setPaymentMethod('UPI');
+      setPaymentMethod(preferredMethod);
       setIsNecessary(false);
       setNote('');
     }
-  }, [open, editingTx, defaultType, accounts]);
+  }, [open, editingTx, defaultType, defaultPaymentMethod, accounts]);
 
   function handleMerchantChange(val: string) {
     setMerchant(val);
@@ -272,8 +289,8 @@ export function QuickAddModal({
       {!editingTx && (
         <View style={styles.aiBox}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 }}>
-            <Ionicons name="create-outline" size={13} color={Colors.terracotta} />
-            <Text style={{ fontSize: 11, fontWeight: '700', color: Colors.terracottaDark, flex: 1 }}>
+            <Ionicons name="create-outline" size={13} color={Colors.primary} />
+            <Text style={{ fontSize: 11, fontWeight: '700', color: Colors.primaryDark, flex: 1 }}>
               Smart Fill · type it the way you say it
             </Text>
           </View>
@@ -288,6 +305,7 @@ export function QuickAddModal({
               placeholder='e.g. "Zomato pe 350 kharch kiye"'
               value={aiInput}
               onChangeText={setAiInput}
+              editable={voice !== 'transcribing' && !aiParsing}
               returnKeyType="done"
               onSubmitEditing={() => handleAiParse()}
             />
@@ -300,12 +318,12 @@ export function QuickAddModal({
                 accessibilityLabel={voice === 'recording' ? 'Stop recording' : 'Speak an entry'}
               >
                 {voice === 'transcribing' ? (
-                  <ActivityIndicator size="small" color={Colors.terracotta} />
+                  <ActivityIndicator size="small" color={Colors.primary} />
                 ) : (
                   <Ionicons
                     name={voice === 'recording' ? 'stop' : 'mic-outline'}
                     size={18}
-                    color={voice === 'recording' ? '#FFFFFF' : Colors.terracotta}
+                    color={voice === 'recording' ? '#FFFFFF' : Colors.primary}
                   />
                 )}
               </TouchableOpacity>
@@ -422,7 +440,7 @@ export function QuickAddModal({
               onOpenAccounts();
             }}
           >
-            <Text style={{ fontSize: 11.5, fontWeight: '700', color: Colors.terracottaDark }}>
+            <Text style={{ fontSize: 11.5, fontWeight: '700', color: Colors.primaryDark }}>
               Manage accounts
             </Text>
           </TouchableOpacity>
@@ -494,7 +512,7 @@ export function QuickAddModal({
           <Switch
             value={isNecessary}
             onValueChange={setIsNecessary}
-            trackColor={{ false: '#D9D9D5', true: '#6EE7B7' }}
+            trackColor={{ false: '#D5DBE3', true: '#6EE7B7' }}
             thumbColor={isNecessary ? Colors.emerald : '#FFFFFF'}
           />
         </View>
@@ -534,12 +552,12 @@ export function QuickAddModal({
 }
 
 const styles = StyleSheet.create({
-  micBtn: { width: 40, borderRadius: 10, borderWidth: 1, borderColor: Colors.terracotta, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  micBtn: { width: 40, borderRadius: 10, borderWidth: 1, borderColor: Colors.primary, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   micBtnActive: { backgroundColor: Colors.rose, borderColor: Colors.rose },
   voiceHint: { fontSize: 11, color: Colors.muted, marginTop: 6 },
   segment: {
     flexDirection: 'row',
-    backgroundColor: '#EEEEEB',
+    backgroundColor: '#EDF0F5',
     borderRadius: 999,
     padding: 4,
     gap: 4,
@@ -569,12 +587,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfacePill,
   },
   pillActive: {
-    backgroundColor: Colors.terracotta,
+    backgroundColor: Colors.primary,
   },
   pillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#4A4E55',
+    color: '#475467',
   },
   pillTextActive: {
     color: '#FFFFFF',
@@ -604,14 +622,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   aiBox: {
-    backgroundColor: Colors.terracottaSoft,
+    backgroundColor: Colors.primarySoft,
     borderWidth: 1,
-    borderColor: Colors.terracottaBorder,
+    borderColor: Colors.primaryBorder,
     borderRadius: 14,
     padding: 10,
   },
   aiBtn: {
-    backgroundColor: Colors.terracotta,
+    backgroundColor: Colors.primary,
     borderRadius: 12,
     paddingHorizontal: 14,
     alignItems: 'center',
@@ -620,7 +638,7 @@ const styles = StyleSheet.create({
   aiExampleChip: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: Colors.terracottaBorder,
+    borderColor: Colors.primaryBorder,
     borderRadius: 999,
     paddingHorizontal: 9,
     paddingVertical: 4,
@@ -628,7 +646,7 @@ const styles = StyleSheet.create({
   aiExampleText: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: Colors.terracottaDark,
+    color: Colors.primaryDark,
   },
   aiSuccessText: {
     marginTop: 7,

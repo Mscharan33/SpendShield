@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { PressableScale as TouchableOpacity } from './motion';
 import { AppState, Transaction } from '../types';
 import { formatINR, formatShortDate } from '../lib/format';
 import { Colors } from '../theme';
@@ -45,7 +46,7 @@ export function MerchantDetailModal({
             <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
               <View>
                 <Text style={styles.statLabel}>Total</Text>
-                <Text style={[styles.statVal, { color: Colors.terracottaDark }]}>
+                <Text style={[styles.statVal, { color: Colors.primaryDark }]}>
                   {formatINR(total)}
                 </Text>
               </View>
@@ -69,7 +70,7 @@ export function MerchantDetailModal({
             {history.map((tx, idx) => (
               <View
                 key={tx.id}
-                style={[styles.row, idx > 0 && { borderTopWidth: 1, borderTopColor: '#EFEFEC' }]}
+                style={[styles.row, idx > 0 && { borderTopWidth: 1, borderTopColor: '#EEF2F6' }]}
               >
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle} numberOfLines={1}>
@@ -85,14 +86,14 @@ export function MerchantDetailModal({
                     styles.tag,
                     tx.isNecessary
                       ? { backgroundColor: '#EDF2E9', borderColor: '#C7DCBF' }
-                      : { backgroundColor: '#F8EAE2', borderColor: '#E8CBB8' },
+                      : { backgroundColor: '#E4EAFE', borderColor: '#D5DEFB' },
                   ]}
                 >
                   <Text
                     style={{
                       fontSize: 10.5,
                       fontWeight: '700',
-                      color: tx.isNecessary ? Colors.sage : Colors.terracottaDark,
+                      color: tx.isNecessary ? Colors.sage : Colors.primaryDark,
                     }}
                   >
                     {tx.isNecessary ? 'Essential' : 'Discretionary'}
@@ -113,9 +114,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: Colors.terracottaSoft,
+    backgroundColor: Colors.primarySoft,
     borderWidth: 1,
-    borderColor: '#EAD4BF',
+    borderColor: '#D5DEFB',
     borderRadius: 18,
     padding: 14,
   },
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E7E7E4',
+    borderColor: '#E3E8EF',
     overflow: 'hidden',
   },
   row: {

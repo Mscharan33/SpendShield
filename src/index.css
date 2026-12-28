@@ -6,24 +6,24 @@
   --color-emerald-shield: #064E3B;
   --color-emerald-teal: #0F766E;
   --color-emerald-accent: #059669;
-  --color-gullak: #C85A32;
-  --color-gullak-deep: #9A3B1E;
-  --color-gullak-light: #FFF7ED;
-  --color-canvas: #FAF6F1;
+  --color-gullak: #2F5BEA;
+  --color-gullak-deep: #1E3FB8;
+  --color-gullak-light: #F2F5FF;
+  --color-canvas: #F4F6F9;
   --color-surface: #FFFFFF;
-  --color-ink: #1F1B18;
-  --color-muted: #6C625A;
-  --color-border: #ECE3D8;
+  --color-ink: #0F172A;
+  --color-muted: #667085;
+  --color-border: #E3E8EF;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Fraunces', Georgia, serif;
+  --font-serif: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 :root {
   color-scheme: light;
   --bg: #F8FAFC;
   --emerald: #064E3B;
-  --gullak: #C85A32;
+  --gullak: #2F5BEA;
   --ink: #0F172A;
 }
 
@@ -31,31 +31,31 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: #FAF6F1;
-  color: #1F1B18;
+  background: #F4F6F9;
+  color: #0F172A;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  caret-color: #B84A26;
+  caret-color: #2F5BEA;
 }
 
 @media (min-width: 520px) {
   body {
-    background: radial-gradient(circle at top left, #FFEFE5 0%, #F5EFE7 52%, #EDE5DA 100%);
+    background: radial-gradient(circle at top left, #E4EAFE 0%, #EEF2F6 52%, #E3E8EF 100%);
   }
 }
 
 ::selection {
-  background: #FDE2D2;
-  color: #7D2E14;
+  background: #D5DEFB;
+  color: #142B85;
 }
 
 .gullak-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(145deg, #8F3519 0%, #B84A26 52%, #DC6A3D 100%);
-  box-shadow: 0 14px 32px -14px rgba(143, 53, 25, 0.45);
+  background: linear-gradient(145deg, #1E3FB8 0%, #2F5BEA 60%, #4A72F0 100%);
+  box-shadow: 0 14px 32px -14px rgba(30, 63, 184, 0.45);
 }
 .gullak-hero::after {
   content: '';
@@ -65,15 +65,15 @@ body {
   width: 170px;
   height: 170px;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(255, 224, 178, 0.28) 0%, rgba(255, 224, 178, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
 }
 
 .card-clean {
   background: #FFFFFF;
   border-radius: 24px;
-  border: 1px solid #EDE4D9;
-  box-shadow: 0 6px 22px -12px rgba(45, 28, 18, 0.1);
+  border: 1px solid #E3E8EF;
+  box-shadow: 0 6px 22px -12px rgba(15, 23, 42, 0.1);
 }
 
 * {

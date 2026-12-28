@@ -69,7 +69,7 @@ export function AccountsSheet({
       type,
       purpose,
       openingBalance: Number(openingBalance) || 0,
-      color: type === 'cash' ? '#D8A64E' : type === 'wallet' ? '#66845A' : '#C65D35',
+      color: type === 'cash' ? '#D8A64E' : type === 'wallet' ? '#3E8763' : '#2F5BEA',
     });
     setName('');
     setInstitution('');
@@ -129,7 +129,7 @@ export function AccountsSheet({
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-3 gap-1 p-1 bg-[#EFE9DF] rounded-2xl mb-4">
+      <div className="grid grid-cols-3 gap-1 p-1 bg-[#E4E6EA] rounded-2xl mb-4">
         {[
           { id: 'accounts', label: `Accounts (${state.accounts.length})` },
           { id: 'add', label: 'Add Account' },
@@ -140,7 +140,7 @@ export function AccountsSheet({
             type="button"
             onClick={() => setTab(t.id as typeof tab)}
             className={`py-2 rounded-xl text-[12px] font-semibold cursor-pointer ${
-              tab === t.id ? 'bg-white text-[#9E4529] shadow-sm' : 'text-[#665E57]'
+              tab === t.id ? 'bg-white text-[#1E3FB8] shadow-sm' : 'text-[#475467]'
             }`}
           >
             {t.label}
@@ -157,7 +157,7 @@ export function AccountsSheet({
               return (
                 <div
                   key={acc.id}
-                  className="rounded-2xl bg-white border border-[#E8E1D9] p-3.5 flex items-center gap-3"
+                  className="rounded-2xl bg-white border border-[#E3E8EF] p-3.5 flex items-center gap-3"
                 >
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0"
@@ -166,15 +166,15 @@ export function AccountsSheet({
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[14px] font-semibold text-[#292522] truncate">
+                    <p className="text-[14px] font-semibold text-[#0F172A] truncate">
                       {acc.name} {acc.lastFour ? `· ${acc.lastFour}` : ''}
                     </p>
-                    <p className="text-[11.5px] text-[#665E57] truncate">
+                    <p className="text-[11.5px] text-[#475467] truncate">
                       {acc.institution} · {acc.purpose}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-[14.5px] font-bold text-[#292522] num">{formatINR(bal)}</p>
+                    <p className="text-[14.5px] font-bold text-[#0F172A] num">{formatINR(bal)}</p>
                     {state.accounts.length > 1 && (
                       <button
                         type="button"
@@ -193,7 +193,7 @@ export function AccountsSheet({
               );
             })
           ) : (
-            <p className="text-[13px] text-[#665E57] py-4 text-center">
+            <p className="text-[13px] text-[#475467] py-4 text-center">
               No accounts added yet. Switch to &ldquo;Add Account&rdquo; to create one.
             </p>
           )}
@@ -328,20 +328,20 @@ export function AccountsSheet({
           </div>
 
           {parsedRows.length > 0 && (
-            <div className="rounded-2xl bg-white border border-[#E8E1D9] p-3 space-y-2">
-              <p className="text-[12px] font-semibold text-[#292522]">
+            <div className="rounded-2xl bg-white border border-[#E3E8EF] p-3 space-y-2">
+              <p className="text-[12px] font-semibold text-[#0F172A]">
                 Preview ({parsedRows.length} transactions ready)
               </p>
-              <ul className="divide-y divide-[#F1EAE1] max-h-[140px] overflow-y-auto">
+              <ul className="divide-y divide-[#E6E8EC] max-h-[140px] overflow-y-auto">
                 {parsedRows.map((row, idx) => (
                   <li key={idx} className="py-1.5 flex items-center justify-between text-[12px]">
-                    <span className="truncate pr-2 text-[#292522]">
+                    <span className="truncate pr-2 text-[#0F172A]">
                       {row.date} · {row.merchant}{' '}
-                      <span className="text-[#665E57]">({row.category})</span>
+                      <span className="text-[#475467]">({row.category})</span>
                     </span>
                     <span
                       className={`font-bold num shrink-0 ${
-                        row.type === 'income' ? 'text-[#4A6440]' : 'text-[#292522]'
+                        row.type === 'income' ? 'text-[#2F6B4F]' : 'text-[#0F172A]'
                       }`}
                     >
                       {row.type === 'income' ? '+' : '-'}

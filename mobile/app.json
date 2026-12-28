@@ -6,10 +6,10 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FAF6F1",
+    "backgroundColor": "#F4F6F9",
     "splash": {
       "image": "./assets/splash-icon.png",
-      "backgroundColor": "#9A3B1E",
+      "backgroundColor": "#2F5BEA",
       "resizeMode": "contain"
     },
     "ios": {
@@ -20,7 +20,7 @@
       "package": "com.spendshield.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#9A3B1E"
+        "backgroundColor": "#2F5BEA"
       }
     },
     "web": {
@@ -36,7 +36,8 @@
       [
         "expo-av",
         { "microphonePermission": "SpendShield uses the microphone to add entries by voice." }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }

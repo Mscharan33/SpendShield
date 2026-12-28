@@ -11,6 +11,7 @@ interface QuickAddSheetProps {
   onClose: () => void;
   accounts: Account[];
   defaultType?: TransactionType;
+  defaultPaymentMethod?: Transaction['paymentMethod'];
   editingTx?: Transaction | null;
   onSave: (tx: Transaction) => void;
   onDelete?: (txId: string) => void;
@@ -24,6 +25,7 @@ export function QuickAddSheet({
   onClose,
   accounts,
   defaultType = 'expense',
+  defaultPaymentMethod,
   editingTx,
   onSave,
   onDelete,
@@ -61,13 +63,16 @@ export function QuickAddSheet({
       setMerchant('');
       setCategory(defaultType === 'income' ? 'Salary' : defaultType === 'transfer' ? 'Self Transfer' : 'Food & Dining');
       setDate(todayISO());
-      setAccountId(accounts[0]?.id ?? '');
+      const preferredMethod = defaultPaymentMethod ?? 'UPI';
+      const cashAcc =
+        preferredMethod === 'Cash' ? accounts.find((a) => a.type === 'cash') : undefined;
+      setAccountId(cashAcc?.id ?? accounts[0]?.id ?? '');
       setToAccountId(accounts[1]?.id ?? accounts[0]?.id ?? '');
-      setPaymentMethod('UPI');
+      setPaymentMethod(preferredMethod);
       setIsNecessary(false);
       setNote('');
     }
-  }, [open, editingTx, defaultType, accounts]);
+  }, [open, editingTx, defaultType, defaultPaymentMethod, accounts]);
 
   function handleMerchantChange(val: string) {
     setMerchant(val);
@@ -133,7 +138,7 @@ export function QuickAddSheet({
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
         {/* Type switcher */}
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#EFE9DF]">
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#E4E6EA]">
           {(
             [
               { id: 'expense', label: 'Expense' },
@@ -156,8 +161,8 @@ export function QuickAddSheet({
               }}
               className={`py-2 rounded-xl text-[12px] font-semibold cursor-pointer transition-all ${
                 type === t.id
-                  ? 'bg-white text-[#9E4529] shadow-[0_1px_4px_rgba(41,37,34,0.08)]'
-                  : 'text-[#665E57]'
+                  ? 'bg-white text-[#1E3FB8] shadow-[0_1px_4px_rgba(41,37,34,0.08)]'
+                  : 'text-[#475467]'
               }`}
             >
               {t.label}
@@ -166,7 +171,7 @@ export function QuickAddSheet({
         </div>
 
         {accounts.length === 0 && (
-          <div className="rounded-xl bg-[#FBF3E0] border border-[#E8D4A2] p-3 text-[12.5px] text-[#554D46] flex items-center justify-between gap-2">
+          <div className="rounded-xl bg-[#FBF3E0] border border-[#E8D4A2] p-3 text-[12.5px] text-[#464B55] flex items-center justify-between gap-2">
             <span>Add an account or cash wallet to track balances.</span>
             <button
               type="button"
@@ -174,7 +179,7 @@ export function QuickAddSheet({
                 onClose();
                 onOpenAccounts();
               }}
-              className="text-[#9E4529] font-semibold underline shrink-0 cursor-pointer"
+              className="text-[#1E3FB8] font-semibold underline shrink-0 cursor-pointer"
             >
               Add now
             </button>
@@ -203,7 +208,7 @@ export function QuickAddSheet({
                 key={m}
                 type="button"
                 onClick={() => handleMerchantChange(m)}
-                className="px-2.5 py-1 rounded-full bg-[#FFF7ED] border border-[#EAD4BF] text-[11.5px] font-semibold text-[#9E4529] shrink-0 cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-[#F2F5FF] border border-[#D5DEFB] text-[11.5px] font-semibold text-[#1E3FB8] shrink-0 cursor-pointer"
               >
                 {m}
               </button>
@@ -323,10 +328,10 @@ export function QuickAddSheet({
         </div>
 
         {type === 'expense' && (
-          <label className="flex items-center justify-between gap-3 rounded-xl bg-white border border-[#E8E1D9] px-3.5 py-2.5 cursor-pointer">
+          <label className="flex items-center justify-between gap-3 rounded-xl bg-white border border-[#E3E8EF] px-3.5 py-2.5 cursor-pointer">
             <div>
-              <p className="text-[13px] font-semibold text-[#292522]">Mark as essential need</p>
-              <p className="text-[11px] text-[#665E57]">
+              <p className="text-[13px] font-semibold text-[#0F172A]">Mark as essential need</p>
+              <p className="text-[11px] text-[#475467]">
                 Excluded from Leak warnings (rent, bills, medicine, staples)
               </p>
             </div>
@@ -334,7 +339,7 @@ export function QuickAddSheet({
               type="checkbox"
               checked={isNecessary}
               onChange={(e) => setIsNecessary(e.target.checked)}
-              className="w-4.5 h-4.5 accent-[#66845A]"
+              className="w-4.5 h-4.5 accent-[#3E8763]"
             />
           </label>
         )}
@@ -351,7 +356,7 @@ export function QuickAddSheet({
         </div>
 
         {error && (
-          <p className="text-[12.5px] font-medium text-[#B43C2E] bg-[#FBECE9] rounded-xl px-3 py-2">
+          <p className="text-[12.5px] font-medium text-[#B43C2E] bg-[#FCECE9] rounded-xl px-3 py-2">
             {error}
           </p>
         )}
@@ -365,7 +370,7 @@ export function QuickAddSheet({
                 onClose();
               }}
               aria-label="Delete transaction"
-              className="inline-flex items-center justify-center rounded-xl border border-[#E8C8C3] bg-[#FBECE9] text-[#B43C2E] px-3.5 py-2.5 cursor-pointer"
+              className="inline-flex items-center justify-center rounded-xl border border-[#E8C8C3] bg-[#FCECE9] text-[#B43C2E] px-3.5 py-2.5 cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
             </button>

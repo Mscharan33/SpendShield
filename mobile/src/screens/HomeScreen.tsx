@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PressableScale as TouchableOpacity } from '../components/motion';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppState, GoalContribution, NavTab, Transaction } from '../types';
@@ -27,6 +28,11 @@ import {
 import { Colors } from '../theme';
 import { MerchantBadge } from '../components/MerchantBadge';
 import { PillProgressBar } from '../components/ui';
+import { AnimatedNumber, FadeInUp, animateNext } from '../components/motion';
+import { GoldCoinIcon, GullakArt } from '../components/BrandIcons';
+
+// The card entrance plays once per app session, not on every visit to Home.
+let homeIntroPlayed = false;
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -34,7 +40,11 @@ interface HomeScreenProps {
   state: AppState;
   alertCount: number;
   onNavigate: (tab: NavTab) => void;
-  onOpenQuickAdd: (defaultType?: 'expense' | 'income' | 'transfer') => void;
+  onOpenQuickAdd: (
+    defaultType?: 'expense' | 'income' | 'transfer',
+    defaultPaymentMethod?: Transaction['paymentMethod']
+  ) => void;
+  onDismissCashReminder: () => void;
   onOpenAccounts: () => void;
   onOpenProfile: () => void;
   onOpenCoach: () => void;
@@ -48,6 +58,7 @@ export function HomeScreen({
   alertCount,
   onNavigate,
   onOpenQuickAdd,
+  onDismissCashReminder,
   onOpenAccounts,
   onOpenProfile,
   onOpenCoach,
@@ -57,13 +68,34 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const insets = useSafeAreaInsets();
   const [hideBalances, setHideBalances] = useState(false);
+  const coinAnim = useRef(new Animated.Value(0)).current;
+  const steps = [
+    { label: 'Log your first transaction', done: state.transactions.length > 0, onPress: () => onOpenQuickAdd('expense') },
+    { label: 'Create a Gullak savings goal', done: state.goals.length > 0, onPress: () => onNavigate('gullak') },
+    { label: 'Track a recurring payment', done: state.subscriptions.length > 0, onPress: () => onNavigate('alerts') },
+  ];
+  const [txLimit, setTxLimit] = useState(8);
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
   const [selectedGoalId, setSelectedGoalId] = useState<string>('all');
   const [txFilter, setTxFilter] = useState<'all' | 'expense' | 'income'>('all');
   const [txSearch, setTxSearch] = useState('');
 
+  useEffect(() => {
+    homeIntroPlayed = true;
+  }, []);
+
   const today = todayISO();
   const monthKey = currentMonthKey(today);
+
+  const reminderEnabled = state.profile.cashReminder?.enabled ?? true;
+  const reminderHour = state.profile.cashReminder?.hour ?? 21;
+  const reminderDismissed = state.profile.cashReminder?.lastDismissedDate === today;
+  const hasCashSpendToday = useMemo(
+    () => state.transactions.some((t) => t.date === today && t.type === 'expense' && t.paymentMethod === 'Cash'),
+    [state.transactions, today]
+  );
+  const showCashCheckIn =
+    reminderEnabled && !reminderDismissed && !hasCashSpendToday && new Date().getHours() >= reminderHour;
 
   const totalBalance = useMemo(
     () => computeTotalBalance(state.accounts, state.transactions),
@@ -93,6 +125,12 @@ export function HomeScreen({
   const accountMap = useMemo(() => new Map(state.accounts.map((a) => [a.id, a])), [state.accounts]);
 
   const displayINR = (val: number) => (hideBalances ? '₹••••' : formatINR(val));
+  const money = (val: number, style: object) =>
+    hideBalances ? (
+      <Text style={style}>₹••••</Text>
+    ) : (
+      <AnimatedNumber value={val} format={formatINR} style={style} />
+    );
   const budget = state.profile.monthlyBudget;
   const budgetPct = budget > 0 ? Math.round((monthly.expenses / budget) * 100) : 0;
   const budgetLeft = budget - monthly.expenses;
@@ -170,8 +208,8 @@ export function HomeScreen({
       .sort((a, b) =>
         a.date === b.date ? (b.time ?? '').localeCompare(a.time ?? '') : b.date.localeCompare(a.date)
       )
-      .slice(0, 8);
   }, [state.transactions, txFilter, txSearch, accountMap]);
+  const visibleTx = recentTx.slice(0, txLimit);
 
   function handleDrop500() {
     const target =
@@ -185,6 +223,13 @@ export function HomeScreen({
       onNavigate('gullak');
       return;
     }
+    coinAnim.setValue(0);
+    Animated.timing(coinAnim, {
+      toValue: 1,
+      duration: 900,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
     onQuickDropGullak(
       target.id,
       { id: generateId('gc'), amount: 500, date: today, note: 'Quick home Gullak drop' },
@@ -232,53 +277,107 @@ export function HomeScreen({
       </View>
 
       {/* Balance */}
-      <View style={styles.card}>
+      <FadeInUp delay={0} skip={homeIntroPlayed} style={[styles.card, styles.hero]}>
         <View style={styles.row}>
-          <Text style={styles.small}>Total balance</Text>
+          <Text style={styles.heroLabel}>Total balance</Text>
           <TouchableOpacity
             onPress={() => setHideBalances((h) => !h)}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={hideBalances ? 'Show balances' : 'Hide balances'}
           >
-            <Ionicons name={hideBalances ? 'eye-off-outline' : 'eye-outline'} size={18} color={Colors.muted} />
+            <Ionicons name={hideBalances ? 'eye-off-outline' : 'eye-outline'} size={18} color="rgba(255,255,255,0.85)" />
           </TouchableOpacity>
         </View>
-        <Text style={styles.balance}>{displayINR(totalBalance)}</Text>
+        {money(totalBalance, styles.heroAmount)}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
           {state.accounts.map((acc) => (
-            <TouchableOpacity key={acc.id} onPress={onOpenAccounts} style={styles.account}>
-              <Text style={styles.tiny} numberOfLines={1}>{acc.name}</Text>
-              <Text style={styles.accountAmt}>{displayINR(computeAccountBalance(acc, state.transactions))}</Text>
+            <TouchableOpacity key={acc.id} onPress={onOpenAccounts} style={styles.heroAccount}>
+              <Text style={styles.heroAccountName} numberOfLines={1}>{acc.name}</Text>
+              <Text style={styles.heroAccountAmt}>{displayINR(computeAccountBalance(acc, state.transactions))}</Text>
             </TouchableOpacity>
           ))}
-          <TouchableOpacity onPress={onOpenAccounts} style={[styles.account, { justifyContent: 'center' }]} accessibilityLabel="Manage accounts">
-            <Ionicons name="add" size={20} color={Colors.terracotta} />
+          <TouchableOpacity onPress={onOpenAccounts} style={[styles.heroAccount, { justifyContent: 'center' }]} accessibilityLabel="Manage accounts">
+            <Ionicons name="add" size={20} color="#FFFFFF" />
           </TouchableOpacity>
         </ScrollView>
-      </View>
+      </FadeInUp>
 
-      <View style={[styles.card, styles.actions]}>
+      <FadeInUp delay={70} skip={homeIntroPlayed} style={[styles.card, styles.actions]}>
         {quickActions.map((qa) => (
           <TouchableOpacity key={qa.label} onPress={qa.onPress} style={styles.action} accessibilityRole="button" accessibilityLabel={`Add ${qa.label}`}>
             <View style={styles.actionIcon}>
-              <Ionicons name={qa.icon} size={20} color={Colors.terracotta} />
+              <Ionicons name={qa.icon} size={20} color={Colors.primary} />
             </View>
             <Text style={styles.actionLabel}>{qa.label}</Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </FadeInUp>
+
+      {showCashCheckIn && (
+        <FadeInUp delay={140} skip={homeIntroPlayed} style={styles.cashCard}>
+          <View style={styles.cashTop}>
+            <View style={styles.cashIcon}>
+              <Ionicons name="moon-outline" size={18} color={Colors.primaryDark} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cashTitle}>Any cash spent today?</Text>
+              <Text style={styles.cashSub}>
+                Chai, auto, snacks — log it by voice before you forget.
+              </Text>
+            </View>
+          </View>
+          <View style={styles.cashActions}>
+            <TouchableOpacity
+              onPress={onDismissCashReminder}
+              style={styles.cashSecondaryBtn}
+              accessibilityRole="button"
+              accessibilityLabel="No cash spent today"
+            >
+              <Text style={styles.cashSecondaryText}>No cash today</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => onOpenQuickAdd('expense', 'Cash')}
+              style={styles.cashPrimaryBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Log cash spend"
+            >
+              <Ionicons name="mic-outline" size={15} color="#FFFFFF" />
+              <Text style={styles.cashPrimaryText}>Log cash</Text>
+            </TouchableOpacity>
+          </View>
+        </FadeInUp>
+      )}
+
+      {/* First steps, until the ledger has some life in it */}
+      {steps.some((st) => !st.done) && (
+        <FadeInUp delay={170} skip={homeIntroPlayed} style={styles.card}>
+          <Text style={styles.title}>Get started</Text>
+          <Text style={styles.startSub}>
+            {steps.filter((st) => st.done).length} of {steps.length} done. Tap a step to begin.
+          </Text>
+          {steps.map((st) => (
+            <TouchableOpacity key={st.label} onPress={st.onPress} disabled={st.done} style={styles.stepRow}>
+              <View style={[styles.stepDot, st.done && styles.stepDotDone]}>
+                {st.done ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
+              </View>
+              <Text style={[styles.stepText, st.done && styles.stepTextDone]}>{st.label}</Text>
+              {!st.done && <Ionicons name="chevron-forward" size={16} color={Colors.mutedLight} />}
+            </TouchableOpacity>
+          ))}
+        </FadeInUp>
+      )}
 
       {/* This month */}
-      <View style={styles.card}>
+      <FadeInUp delay={210} skip={homeIntroPlayed} style={styles.card}>
         <View style={{ flexDirection: 'row' }}>
           <View style={{ flex: 1 }}>
             <Text style={styles.small}>Spent this month</Text>
-            <Text style={styles.stat}>{displayINR(monthly.expenses)}</Text>
+            {money(monthly.expenses, styles.stat)}
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.small}>Income</Text>
-            <Text style={[styles.stat, { color: Colors.emerald }]}>{displayINR(monthly.income)}</Text>
+            {money(monthly.income, [styles.stat, { color: Colors.emerald }])}
           </View>
         </View>
         {budget > 0 && (
@@ -288,7 +387,7 @@ export function HomeScreen({
             accessibilityRole="button"
             accessibilityLabel={`Monthly budget, ${budgetPct} percent used. Edit budget`}
           >
-            <PillProgressBar percent={budgetPct} color={budgetPct >= 100 ? Colors.rose : Colors.terracotta} height={6} />
+            <PillProgressBar percent={budgetPct} color={budgetPct >= 100 ? Colors.rose : Colors.primary} height={6} />
             <Text style={styles.tiny}>
               {budgetLeft >= 0 ? `${displayINR(budgetLeft)} left` : `${displayINR(-budgetLeft)} over`} of {displayINR(budget)} budget
             </Text>
@@ -301,10 +400,10 @@ export function HomeScreen({
             <Ionicons name="chevron-forward" size={16} color={Colors.mutedLight} />
           </TouchableOpacity>
         ))}
-      </View>
+      </FadeInUp>
 
       {/* Gullak */}
-      <View style={styles.card}>
+      <FadeInUp delay={280} skip={homeIntroPlayed} style={styles.card}>
         <View style={styles.row}>
           <Text style={styles.title}>Gullak</Text>
           <TouchableOpacity onPress={() => onNavigate('gullak')} hitSlop={8}>
@@ -312,10 +411,37 @@ export function HomeScreen({
           </TouchableOpacity>
         </View>
         <View style={styles.gullakRow}>
-          <Image source={require('../../assets/gullak-hero.jpg')} style={styles.pot} resizeMode="cover" />
+          <Animated.View
+            style={{
+              transform: [
+                {
+                  scale: coinAnim.interpolate({
+                    inputRange: [0, 0.6, 0.8, 1],
+                    outputRange: [1, 1, 1.1, 1],
+                  }),
+                },
+              ],
+            }}
+          >
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.coin,
+                {
+                  opacity: coinAnim.interpolate({ inputRange: [0, 0.1, 0.65, 0.8], outputRange: [0, 1, 1, 0] }),
+                  transform: [
+                    { translateY: coinAnim.interpolate({ inputRange: [0, 0.7], outputRange: [-34, 30], extrapolate: 'clamp' }) },
+                  ],
+                },
+              ]}
+            >
+              <GoldCoinIcon size={24} />
+            </Animated.View>
+            <GullakArt size={84} coin={false} />
+          </Animated.View>
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={styles.small} numberOfLines={1}>{selectedGoal ? selectedGoal.name : 'All goals'}</Text>
-            <Text style={styles.stat}>{displayINR(gSaved)}</Text>
+            {money(gSaved, styles.stat)}
             <PillProgressBar percent={gPct} height={5} />
             <Text style={styles.tiny}>{gPct}% of {displayINR(gTarget)} · {displayINR(gRem)} to go</Text>
           </View>
@@ -324,20 +450,29 @@ export function HomeScreen({
           {[{ id: 'all', name: 'All goals' }, ...state.goals].map((g) => (
             <TouchableOpacity
               key={g.id}
-              onPress={() => setSelectedGoalId(g.id)}
+              onPress={() => {
+                animateNext();
+                setSelectedGoalId(g.id);
+              }}
               style={[styles.chip, selectedGoalId === g.id && styles.chipActive]}
             >
               <Text style={[styles.chipText, selectedGoalId === g.id && styles.chipTextActive]}>{g.name}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
-        <TouchableOpacity onPress={handleDrop500} style={styles.outlineBtn}>
-          <Text style={styles.outlineBtnText}>Add ₹500</Text>
-        </TouchableOpacity>
-      </View>
+        {state.goals.length > 0 ? (
+          <TouchableOpacity onPress={handleDrop500} style={styles.outlineBtn}>
+            <Text style={styles.outlineBtnText}>Add ₹500</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity onPress={() => onNavigate('gullak')} style={styles.outlineBtn}>
+            <Text style={styles.outlineBtnText}>Create your first goal</Text>
+          </TouchableOpacity>
+        )}
+      </FadeInUp>
 
       {/* Transactions */}
-      <View style={styles.card}>
+      <FadeInUp delay={350} skip={homeIntroPlayed} style={styles.card}>
         <Text style={styles.title}>Transactions</Text>
         <View style={styles.search}>
           <Ionicons name="search-outline" size={16} color={Colors.mutedLight} />
@@ -346,21 +481,27 @@ export function HomeScreen({
             placeholder="Search merchant, category or bank"
             placeholderTextColor={Colors.mutedLight}
             value={txSearch}
-            onChangeText={setTxSearch}
+            onChangeText={(v) => {
+              setTxSearch(v);
+              setTxLimit(8);
+            }}
           />
         </View>
         <View style={{ flexDirection: 'row' }}>
           {(['all', 'expense', 'income'] as const).map((f) => (
-            <TouchableOpacity key={f} onPress={() => setTxFilter(f)} style={[styles.chip, txFilter === f && styles.chipActive]}>
+            <TouchableOpacity key={f} onPress={() => {
+                animateNext();
+                setTxFilter(f);
+              }} style={[styles.chip, txFilter === f && styles.chipActive]}>
               <Text style={[styles.chipText, txFilter === f && styles.chipTextActive]}>
                 {f === 'all' ? 'All' : f === 'expense' ? 'Spent' : 'Received'}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
-        {recentTx.map((t, idx) => (
+        {visibleTx.map((t, idx) => (
           <View key={t.id}>
-            {(idx === 0 || recentTx[idx - 1].date !== t.date) && <Text style={styles.day}>{dayLabel(t.date)}</Text>}
+            {(idx === 0 || visibleTx[idx - 1].date !== t.date) && <Text style={styles.day}>{dayLabel(t.date)}</Text>}
             <TouchableOpacity onPress={() => onEditTransaction(t)} style={styles.tx}>
               <MerchantBadge name={t.merchant} category={t.category} size="md" />
               <View style={{ flex: 1 }}>
@@ -376,16 +517,56 @@ export function HomeScreen({
             </TouchableOpacity>
           </View>
         ))}
-        {recentTx.length === 0 && <Text style={styles.empty}>No matching transactions.</Text>}
-      </View>
+        {recentTx.length > txLimit && (
+          <TouchableOpacity
+            onPress={() => {
+              animateNext();
+              setTxLimit((n) => n + 15);
+            }}
+            style={styles.showMore}
+            accessibilityRole="button"
+          >
+            <Text style={styles.showMoreText}>
+              Show more ({recentTx.length - txLimit} older)
+            </Text>
+          </TouchableOpacity>
+        )}
+        {txLimit > 8 && recentTx.length <= txLimit && recentTx.length > 8 && (
+          <TouchableOpacity
+            onPress={() => {
+              animateNext();
+              setTxLimit(8);
+            }}
+            style={styles.showMore}
+            accessibilityRole="button"
+          >
+            <Text style={styles.showMoreText}>Show less</Text>
+          </TouchableOpacity>
+        )}
+        {recentTx.length === 0 &&
+          (state.transactions.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No transactions yet</Text>
+              <Text style={styles.empty}>Add your first one, or say it out loud in Quick Add.</Text>
+              <TouchableOpacity onPress={() => onOpenQuickAdd('expense')} style={styles.emptyBtn}>
+                <Text style={styles.emptyBtnText}>Add a transaction</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <Text style={styles.empty}>No transactions match your search.</Text>
+          ))}
+      </FadeInUp>
 
       {/* Spending by category */}
-      <View style={styles.card}>
+      <FadeInUp delay={420} skip={homeIntroPlayed} style={styles.card}>
         <View style={styles.row}>
           <Text style={styles.title}>Spending</Text>
           <View style={{ flexDirection: 'row' }}>
             {(['daily', 'weekly', 'monthly'] as const).map((p) => (
-              <TouchableOpacity key={p} onPress={() => setPeriod(p)} style={[styles.chip, period === p && styles.chipActive]}>
+              <TouchableOpacity key={p} onPress={() => {
+                  animateNext();
+                  setPeriod(p);
+                }} style={[styles.chip, period === p && styles.chipActive]}>
                 <Text style={[styles.chipText, period === p && styles.chipTextActive]}>
                   {p === 'daily' ? 'Day' : p === 'weekly' ? 'Week' : 'Month'}
                 </Text>
@@ -393,7 +574,7 @@ export function HomeScreen({
             ))}
           </View>
         </View>
-        <Text style={styles.stat}>{displayINR(periodTotal)}</Text>
+        {money(periodTotal, styles.stat)}
         {periodCats.slice(0, 6).map((cat) => (
           <View key={cat.category} style={{ gap: 6, marginTop: 14 }}>
             <View style={styles.row}>
@@ -404,11 +585,11 @@ export function HomeScreen({
           </View>
         ))}
         {periodCats.length === 0 && <Text style={styles.empty}>No expenses logged for this period.</Text>}
-      </View>
+      </FadeInUp>
 
       {/* Merchants */}
       {merchants.length > 0 && (
-        <View style={styles.card}>
+        <FadeInUp delay={490} skip={homeIntroPlayed} style={styles.card}>
           <Text style={styles.title}>Top merchants this month</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }}>
             {merchants.map((m) => (
@@ -419,7 +600,7 @@ export function HomeScreen({
               </TouchableOpacity>
             ))}
           </ScrollView>
-        </View>
+        </FadeInUp>
       )}
     </ScrollView>
   );
@@ -431,32 +612,49 @@ const styles = StyleSheet.create({
   avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   name: { fontSize: 16, fontWeight: '700', color: Colors.ink },
-  iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: Colors.borderLight, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 8, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.rose },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 16, marginHorizontal: 16, marginTop: 12 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: Colors.borderLight, padding: 16, marginHorizontal: 16, marginTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 15, fontWeight: '700', color: Colors.ink },
-  link: { fontSize: 13, fontWeight: '600', color: Colors.terracotta },
+  title: { fontSize: 15, fontWeight: '700', color: Colors.ink, letterSpacing: -0.2 },
+  link: { fontSize: 13, fontWeight: '600', color: Colors.primary },
   small: { fontSize: 12.5, color: Colors.muted },
   tiny: { fontSize: 11.5, color: Colors.muted },
-  balance: { fontSize: 32, fontWeight: '700', color: Colors.ink, marginTop: 4 },
-  stat: { fontSize: 20, fontWeight: '700', color: Colors.ink, marginTop: 2 },
+  hero: { backgroundColor: Colors.primary, borderColor: Colors.primary, borderRadius: 24, padding: 20 },
+  heroLabel: { fontSize: 13, color: 'rgba(255,255,255,0.78)', fontWeight: '500' },
+  heroAmount: { fontSize: 36, fontWeight: '800', color: '#FFFFFF', marginTop: 6, letterSpacing: -1 },
+  heroAccount: { backgroundColor: 'rgba(255,255,255,0.16)', borderColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, marginRight: 8, minWidth: 52, alignItems: 'flex-start' },
+  heroAccountName: { fontSize: 11.5, color: 'rgba(255,255,255,0.78)' },
+  heroAccountAmt: { fontSize: 13.5, fontWeight: '700', color: '#FFFFFF', marginTop: 2 },
+  balance: { fontSize: 33, fontWeight: '700', color: Colors.ink, marginTop: 4, letterSpacing: -0.7 },
+  stat: { fontSize: 20, fontWeight: '700', color: Colors.ink, marginTop: 2, letterSpacing: -0.3 },
   account: { borderWidth: 1, borderColor: Colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginRight: 8, minWidth: 48, alignItems: 'flex-start' },
   accountAmt: { fontSize: 13, fontWeight: '600', color: Colors.ink, marginTop: 2 },
   actions: { flexDirection: 'row' },
   action: { flex: 1, alignItems: 'center', gap: 8 },
-  actionIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.terracottaTint, alignItems: 'center', justifyContent: 'center' },
-  actionLabel: { fontSize: 12, color: Colors.ink },
+  actionIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: Colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { fontSize: 12, fontWeight: '500', color: Colors.ink },
+  cashCard: { backgroundColor: Colors.primarySoft, borderRadius: 16, borderWidth: 1, borderColor: '#D5DEFB', padding: 14, marginHorizontal: 16, marginTop: 12, gap: 12 },
+  cashTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cashIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D5DEFB', alignItems: 'center', justifyContent: 'center' },
+  cashTitle: { fontSize: 14, fontWeight: '700', color: Colors.primaryDeep },
+  cashSub: { fontSize: 12, color: Colors.inkSecondary, marginTop: 2, lineHeight: 16 },
+  cashActions: { flexDirection: 'row', gap: 8 },
+  cashSecondaryBtn: { flex: 1, borderRadius: 10, borderWidth: 1, borderColor: '#D5DEFB', backgroundColor: '#FFFFFF', paddingVertical: 9, alignItems: 'center', justifyContent: 'center' },
+  cashSecondaryText: { fontSize: 12.5, fontWeight: '600', color: Colors.inkSecondary },
+  cashPrimaryBtn: { flex: 1, flexDirection: 'row', gap: 6, borderRadius: 10, backgroundColor: Colors.primary, paddingVertical: 9, alignItems: 'center', justifyContent: 'center' },
+  cashPrimaryText: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' },
   insight: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 12, marginTop: 12 },
   insightText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: Colors.ink },
   gullakRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 14 },
+  coin: { position: 'absolute', top: 0, left: 30, zIndex: 5 },
   pot: { width: 84, height: 84, borderRadius: 10 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: Colors.border, marginRight: 6 },
   chipActive: { backgroundColor: Colors.ink, borderColor: Colors.ink },
   chipText: { fontSize: 12, color: Colors.ink },
   chipTextActive: { color: '#FFFFFF' },
-  outlineBtn: { borderWidth: 1, borderColor: Colors.terracotta, borderRadius: 10, paddingVertical: 10, alignItems: 'center', marginTop: 12 },
-  outlineBtnText: { fontSize: 13.5, fontWeight: '600', color: Colors.terracotta },
+  outlineBtn: { borderWidth: 1, borderColor: Colors.primary, borderRadius: 10, paddingVertical: 10, alignItems: 'center', marginTop: 12 },
+  outlineBtnText: { fontSize: 13.5, fontWeight: '600', color: Colors.primary },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.surfaceMuted, borderRadius: 10, paddingHorizontal: 12, marginVertical: 12 },
   searchInput: { flex: 1, paddingVertical: 9, fontSize: 13, color: Colors.ink },
   day: { fontSize: 12, fontWeight: '600', color: Colors.muted, marginTop: 16, marginBottom: 2 },
@@ -466,5 +664,17 @@ const styles = StyleSheet.create({
   catName: { fontSize: 13, color: Colors.inkSecondary },
   catAmt: { fontSize: 13, fontWeight: '600', color: Colors.ink },
   merchant: { width: 84, alignItems: 'center', gap: 6 },
+  startSub: { fontSize: 12.5, color: Colors.muted, marginTop: 2, marginBottom: 6 },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: Colors.border },
+  stepDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.mutedLight, alignItems: 'center', justifyContent: 'center' },
+  stepDotDone: { backgroundColor: Colors.emerald, borderColor: Colors.emerald },
+  stepText: { flex: 1, fontSize: 14, fontWeight: '600', color: Colors.ink },
+  stepTextDone: { color: Colors.muted, textDecorationLine: 'line-through', fontWeight: '500' },
+  showMore: { alignItems: 'center', paddingVertical: 12, marginTop: 4, borderTopWidth: 1, borderTopColor: Colors.border },
+  showMoreText: { color: Colors.primary, fontSize: 13, fontWeight: '600' },
+  emptyBox: { alignItems: 'center', paddingVertical: 12 },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: Colors.ink },
+  emptyBtn: { marginTop: 4, backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11 },
+  emptyBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   empty: { textAlign: 'center', color: Colors.muted, fontSize: 12.5, paddingVertical: 20 },
 });

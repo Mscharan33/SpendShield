@@ -30,26 +30,26 @@ interface BrandStyle {
 const MERCHANT_MAP: { match: RegExp; style: BrandStyle }[] = [
   { match: /zomato/i, style: { bg: '#FCEAE8', fg: '#B92C23', monogram: 'Z' } },
   { match: /swiggy/i, style: { bg: '#FDF0E4', fg: '#B84D14', monogram: 'S' } },
-  { match: /amazon/i, style: { bg: '#F7EFE4', fg: '#292522', monogram: 'a' } },
+  { match: /amazon/i, style: { bg: '#F7EFE4', fg: '#0F172A', monogram: 'a' } },
   { match: /blinkit/i, style: { bg: '#FBF4D9', fg: '#7A5B0B', monogram: 'B' } },
   { match: /zepto/i, style: { bg: '#F1EAF7', fg: '#5D2E8C', monogram: 'Z' } },
   { match: /bigbasket/i, style: { bg: '#EDF3E7', fg: '#416327', monogram: 'bb' } },
-  { match: /uber/i, style: { bg: '#ECEAE6', fg: '#292522', Icon: Car } },
+  { match: /uber/i, style: { bg: '#E6E8EC', fg: '#0F172A', Icon: Car } },
   { match: /ola|rapido/i, style: { bg: '#FBF4DC', fg: '#6B5211', Icon: Car } },
   { match: /netflix/i, style: { bg: '#FBEAE8', fg: '#A81C1C', monogram: 'N' } },
   { match: /spotify/i, style: { bg: '#E9F4EC', fg: '#1D6B3B', Icon: Music } },
   { match: /youtube/i, style: { bg: '#FCECEB', fg: '#A82424', Icon: Play } },
   { match: /hotstar|jiohotstar/i, style: { bg: '#EAF0F9', fg: '#1B4379', Icon: Tv } },
-  { match: /cult/i, style: { bg: '#EFEBE7', fg: '#292522', Icon: Dumbbell } },
+  { match: /cult/i, style: { bg: '#E8EAEE', fg: '#0F172A', Icon: Dumbbell } },
   { match: /icloud|google one/i, style: { bg: '#EAF2FA', fg: '#285A84', Icon: Cloud } },
-  { match: /rent|flat/i, style: { bg: '#F4EDE4', fg: '#7C4D33', Icon: Home } },
+  { match: /rent|flat/i, style: { bg: '#E9EBEF', fg: '#4F5560', Icon: Home } },
   { match: /bescom|electric|airtel|wifi|fiber|bill/i, style: { bg: '#FBF3DF', fg: '#8B6217', Icon: Zap } },
   { match: /apollo|pharmacy|health|doctor/i, style: { bg: '#EBF3EE', fg: '#396548', Icon: HeartPulse } },
   { match: /udemy|course|education|college/i, style: { bg: '#F2ECF6', fg: '#5E3D75', Icon: GraduationCap } },
   { match: /salary|payroll|infosys|stipend/i, style: { bg: '#EDF2E9', fg: '#446338', Icon: Wallet } },
-  { match: /→|transfer/i, style: { bg: '#F3EEE8', fg: '#665E57', Icon: ArrowLeftRight } },
-  { match: /chai|cafe|starbucks|coffee/i, style: { bg: '#F7EFE6', fg: '#7C492A', Icon: UtensilsCrossed } },
-  { match: /laptop|phone|gadget/i, style: { bg: '#EFEBE6', fg: '#4E433B', Icon: Laptop } },
+  { match: /→|transfer/i, style: { bg: '#EBEDF0', fg: '#475467', Icon: ArrowLeftRight } },
+  { match: /chai|cafe|starbucks|coffee/i, style: { bg: '#F7EFE6', fg: '#4B505B', Icon: UtensilsCrossed } },
+  { match: /laptop|phone|gadget/i, style: { bg: '#E8EAED', fg: '#3E424B', Icon: Laptop } },
 ];
 
 export function MerchantBadge({
@@ -88,7 +88,7 @@ export function MerchantBadge({
   const FallbackIcon = getCategoryIcon(category ?? '');
   return (
     <div
-      className={`${dims} flex items-center justify-center shrink-0 bg-[#F4EFE8] text-[#665E57] border border-[#E8E1D9]`}
+      className={`${dims} flex items-center justify-center shrink-0 bg-[#ECEDF0] text-[#475467] border border-[#E3E8EF]`}
       aria-hidden="true"
     >
       <FallbackIcon className={iconDims} />

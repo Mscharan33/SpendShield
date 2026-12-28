@@ -12,26 +12,26 @@ export function GullakIcon({
     return (
       <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
         {/* Subtle floating gold coin */}
-        <circle cx="16" cy="5.5" r="2.8" fill="#F2CA74" stroke="#FFF7ED" strokeWidth="1" />
+        <circle cx="16" cy="5.5" r="2.8" fill="#F2CA74" stroke="#F2F5FF" strokeWidth="1" />
         {/* Gullak pot rim & lid */}
         <path
           d="M11 11.2C11 9.8 13.2 9 16 9C18.8 9 21 9.8 21 11.2"
-          stroke="#FFF7ED"
+          stroke="#F2F5FF"
           strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <rect x="10" y="10.8" width="12" height="2.6" rx="1.3" fill="#FFF7ED" />
+        <rect x="10" y="10.8" width="12" height="2.6" rx="1.3" fill="#F2F5FF" />
         {/* Coin slot */}
-        <rect x="13.2" y="11.6" width="5.6" height="1" rx="0.5" fill="#9E4529" />
+        <rect x="13.2" y="11.6" width="5.6" height="1" rx="0.5" fill="#1E3FB8" />
         {/* Terracotta pot body in cream silhouette */}
         <path
           d="M11.2 13.4C7.8 15 6 18.2 6.5 21.8C7 25.3 9.7 27.6 13.4 28H18.6C22.3 27.6 25 25.3 25.5 21.8C26 18.2 24.2 15 20.8 13.4H11.2Z"
-          fill="#FFF7ED"
+          fill="#F2F5FF"
         />
         {/* Traditional folk band accent */}
         <path
           d="M7.7 19.6L10.3 21.6L13 19.6L16 21.6L19 19.6L21.7 21.6L24.3 19.6"
-          stroke="#C65D35"
+          stroke="#2F5BEA"
           strokeWidth="1.4"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -47,19 +47,19 @@ export function GullakIcon({
     return (
       <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
         <circle cx="16" cy="5.5" r="2.8" fill="#D8A64E" />
-        <rect x="10" y="10.6" width="12" height="2.6" rx="1.3" fill="#9E4529" />
+        <rect x="10" y="10.6" width="12" height="2.6" rx="1.3" fill="#1E3FB8" />
         <path
           d="M11.2 13.4C7.8 15 6 18.2 6.5 21.8C7 25.3 9.7 27.6 13.4 28H18.6C22.3 27.6 25 25.3 25.5 21.8C26 18.2 24.2 15 20.8 13.4H11.2Z"
-          fill="#C65D35"
+          fill="#2F5BEA"
         />
         <path
           d="M8.1 19.5L10.8 21.4L13.4 19.5L16 21.4L18.6 19.5L21.2 21.4L23.9 19.5"
-          stroke="#FFF7ED"
+          stroke="#F2F5FF"
           strokeWidth="1.4"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <rect x="13.2" y="11.4" width="5.6" height="1" rx="0.5" fill="#FFF7ED" />
+        <rect x="13.2" y="11.4" width="5.6" height="1" rx="0.5" fill="#F2F5FF" />
       </svg>
     );
   }
@@ -86,36 +86,45 @@ export function GullakIcon({
   );
 }
 
-/** SpendShield brand mark combining a protective shield with the Gullak silhouette */
+/** App mark: a white shield holding a rupee sign, on cobalt blue. */
 export function SpendShieldLogo({ size = 34 }: { size?: number }) {
   return (
     <div
-      style={{ width: size, height: size }}
-      className="relative flex items-center justify-center rounded-xl bg-gradient-to-br from-[#C65D35] to-[#9E4529] shadow-[0_6px_14px_-4px_rgba(158,69,41,0.45)] shrink-0"
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.28) }}
+      className="relative flex items-center justify-center bg-[#2F5BEA] shrink-0"
       aria-hidden="true"
     >
-      <svg viewBox="0 0 28 28" className="w-[72%] h-[72%]" fill="none">
+      <svg viewBox="0 0 28 28" className="w-[78%] h-[78%]" fill="none">
         <path
-          d="M14 2.5L23 6.2V13.2C23 18.8 19.2 23.6 14 25.5C8.8 23.6 5 18.8 5 13.2V6.2L14 2.5Z"
-          stroke="#FFF7ED"
-          strokeWidth="1.6"
-          strokeOpacity="0.9"
-        />
-        {/* Gullak pot nested inside shield */}
-        <circle cx="14" cy="9.2" r="1.4" fill="#F2CA74" />
-        <rect x="10.8" y="11.4" width="6.4" height="1.5" rx="0.75" fill="#FFF7ED" />
-        <path
-          d="M11.2 13C9.2 14 8.5 16 8.8 17.8C9.1 19.4 10.6 20.6 12.6 20.8H15.4C17.4 20.6 18.9 19.4 19.2 17.8C19.5 16 18.8 14 16.8 13H11.2Z"
-          fill="#FFF7ED"
+          d="M14 3L23.5 6.6V13.6C23.5 19 19.6 23.4 14 25.6C8.4 23.4 4.5 19 4.5 13.6V6.6L14 3Z"
+          fill="#FFFFFF"
         />
         <path
-          d="M9.6 16.6L11.8 17.8L14 16.6L16.2 17.8L18.4 16.6"
-          stroke="#C65D35"
-          strokeWidth="1.1"
+          d="M10.6 9.6H17.4M10.6 12.6H17.4M10.6 9.6H12.8C15.8 9.6 15.8 15.4 12.8 15.4H10.6L16.2 20.4"
+          stroke="#1E3FB8"
+          strokeWidth="1.9"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
+        <circle cx="22.6" cy="5.6" r="2.6" fill="#F5A524" stroke="#2F5BEA" strokeWidth="1.2" />
       </svg>
     </div>
+  );
+}
+
+/** Flat illustration of a gullak (clay savings pot). */
+export function GullakArt({ className = 'w-24 h-24' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 120" fill="none" className={className} aria-hidden="true">
+      <circle cx="60" cy="62" r="50" fill="#E4EAFE" />
+      <path d="M44 36C44 31 50 28 60 28C70 28 76 31 76 36V42H44V36Z" fill="#1E3FB8" />
+      <rect x="40" y="39" width="40" height="9" rx="4.5" fill="#142B85" />
+      <path d="M46 48H74C90 55 96 69 93 83C90 97 78 104 66 105H54C42 104 30 97 27 83C24 69 30 55 46 48Z" fill="#2F5BEA" />
+      <path d="M46 48H55C42 57 36 70 38 85C39.5 94 44 100 51 104C39 102 29 95 27 83C24 69 30 55 46 48Z" fill="#4A72F0" opacity="0.75" />
+      <path d="M30 75C44 82 76 82 90 75" stroke="#F2F5FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M32 88C46 94 74 94 88 88" stroke="#F2F5FF" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+      <rect x="52" y="42" width="16" height="3" rx="1.5" fill="#0B1B5C" />
+    </svg>
   );
 }
 

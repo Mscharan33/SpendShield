@@ -66,7 +66,7 @@ export const inputCls =
 export const labelCls = 'block text-[12px] font-semibold text-[#475569] mb-1.5';
 
 export const primaryBtnCls =
-  'inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C85A32] to-[#9A3B1E] hover:opacity-95 active:scale-[0.99] text-white font-semibold text-[14px] px-4 py-2.5 shadow-[0_8px_18px_-8px_rgba(154,59,30,0.5)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2F5BEA] to-[#1E3FB8] hover:opacity-95 active:scale-[0.99] text-white font-semibold text-[14px] px-4 py-2.5 shadow-[0_8px_18px_-8px_rgba(154,59,30,0.5)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
 export const secondaryBtnCls =
   'inline-flex items-center justify-center gap-2 rounded-2xl bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A] font-semibold text-[14px] px-4 py-2.5 transition-colors cursor-pointer';

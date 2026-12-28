@@ -24,7 +24,7 @@ interface LeaksScreenProps {
 }
 
 const BUBBLE_PALETTE = [
-  'linear-gradient(145deg, #F97316 0%, #EA580C 100%)',
+  'linear-gradient(145deg, #F5A524 0%, #F5A524 100%)',
   'linear-gradient(145deg, #8B5CF6 0%, #6D28D9 100%)',
   'linear-gradient(145deg, #10B981 0%, #059669 100%)',
   'linear-gradient(145deg, #0EA5E9 0%, #0284C7 100%)',
@@ -104,20 +104,20 @@ export function LeaksScreen({
     <div className="space-y-6 pb-6">
       <header className="-mx-4 -mt-2 gullak-hero text-white px-4 pt-5 pb-5 rounded-b-[28px]">
         <div className="relative z-10">
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#FFE8D6]">Spending Intelligence</p>
+          <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#D5DEFB]">Spending Intelligence</p>
           <h1 className="text-[22px] font-extrabold tracking-tight mt-0.5 leading-tight">
             Money Leaks
           </h1>
-          <p className="text-[12px] text-[#FFE8D6]/90 mt-1">
+          <p className="text-[12px] text-[#D5DEFB]/90 mt-1">
             Spotting repeat small habits while protecting essential bills.
           </p>
           <div className="grid grid-cols-2 gap-2.5 mt-4">
             <div className="rounded-2xl bg-black/15 border border-white/15 p-3">
-              <p className="text-[10px] text-[#FFE8D6]">Discretionary</p>
+              <p className="text-[10px] text-[#D5DEFB]">Discretionary</p>
               <p className="text-[17px] font-extrabold text-white num mt-0.5">{formatINR(monthly.discretionaryExpenses)}</p>
             </div>
             <div className="rounded-2xl bg-black/15 border border-white/15 p-3">
-              <p className="text-[10px] text-[#FFE8D6]">Can Save / Mo</p>
+              <p className="text-[10px] text-[#D5DEFB]">Can Save / Mo</p>
               <p className="text-[17px] font-extrabold text-[#FCD34D] num mt-0.5">{formatINR(potentialMonthlySave)}</p>
             </div>
           </div>
@@ -191,10 +191,10 @@ export function LeaksScreen({
           )}
 
           {/* FINMA #1259 — Rounded Horizontal Pill Bars (Month-over-Month) */}
-          <section className="rounded-[24px] bg-white border border-[#EBE4DB] p-4.5 space-y-3.5">
+          <section className="rounded-[24px] bg-white border border-[#E3E8EF] p-4.5 space-y-3.5">
             <div className="flex items-center justify-between">
-              <h2 className="text-[15px] font-bold text-[#292522]">Monthly spend pattern</h2>
-              <span className="text-[11px] font-medium text-[#7A7169]">Last 4 months</span>
+              <h2 className="text-[15px] font-bold text-[#0F172A]">Monthly spend pattern</h2>
+              <span className="text-[11px] font-medium text-[#667085]">Last 4 months</span>
             </div>
             <div className="space-y-2.5">
               {[...monthlySeries].reverse().map((m, idx) => {
@@ -236,8 +236,8 @@ export function LeaksScreen({
           {/* Frequent Small Leaks (Finma #1253 card rows) */}
           <section className="space-y-2.5">
             <div className="px-0.5">
-              <h2 className="text-[15px] font-bold text-[#292522]">Frequent small leaks</h2>
-              <p className="text-[11.5px] text-[#7A7169]">Repeat non-essential orders ≤ ₹450</p>
+              <h2 className="text-[15px] font-bold text-[#0F172A]">Frequent small leaks</h2>
+              <p className="text-[11.5px] text-[#667085]">Repeat non-essential orders ≤ ₹450</p>
             </div>
             {smallLeaks.length > 0 ? (
               <div className="space-y-2">
@@ -246,26 +246,26 @@ export function LeaksScreen({
                     key={g.merchant}
                     type="button"
                     onClick={() => onInspectMerchant(g.merchant)}
-                    className="w-full rounded-[16px] bg-white border border-[#EBE4DB] hover:border-[#D3C4B4] px-3.5 py-3 flex items-center gap-3 text-left transition-colors cursor-pointer"
+                    className="w-full rounded-[16px] bg-white border border-[#E3E8EF] hover:border-[#BBC1CC] px-3.5 py-3 flex items-center gap-3 text-left transition-colors cursor-pointer"
                   >
                     <MerchantBadge name={g.merchant} category={g.category} size="md" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13.5px] font-semibold text-[#292522] truncate">{g.merchant}</p>
-                      <p className="text-[11px] text-[#7A7169]">
+                      <p className="text-[13.5px] font-semibold text-[#0F172A] truncate">{g.merchant}</p>
+                      <p className="text-[11px] text-[#667085]">
                         {g.count} small orders · Avg {formatINR(g.avg)}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-[14px] font-bold text-[#C65D35] num">
+                      <span className="text-[14px] font-bold text-[#2F5BEA] num">
                         {formatINR(g.total)}
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[#968C83]" />
+                      <ChevronRight className="w-4 h-4 text-[#7A8394]" />
                     </div>
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="rounded-[18px] bg-[#ECF2E8] px-4 py-3 text-[12.5px] font-medium text-[#49633F]">
+              <div className="rounded-[18px] bg-[#EAF3EE] px-4 py-3 text-[12.5px] font-medium text-[#2F6B4F]">
                 No frequent small leaks detected this month. Clean spending!
               </div>
             )}
@@ -276,7 +276,7 @@ export function LeaksScreen({
             <section className="rounded-[22px] bg-[#FBF2DD] border border-[#EAD9B0] p-4 space-y-2.5">
               <div className="flex items-center gap-1.5 text-[#8B6217]">
                 <TrendingUp className="w-4 h-4" />
-                <h2 className="text-[14px] font-bold text-[#292522]">Spikes vs last month</h2>
+                <h2 className="text-[14px] font-bold text-[#0F172A]">Spikes vs last month</h2>
               </div>
               {spikes.map((sp) => (
                 <div
@@ -284,12 +284,12 @@ export function LeaksScreen({
                   className="flex items-center justify-between gap-2 rounded-[14px] bg-white/85 px-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-[#292522] truncate">{sp.category}</p>
-                    <p className="text-[11px] text-[#7A7169] num">
+                    <p className="text-[13px] font-semibold text-[#0F172A] truncate">{sp.category}</p>
+                    <p className="text-[11px] text-[#667085] num">
                       {formatINR(sp.prev)} → {formatINR(sp.amount)}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#C65D35] text-white text-[11px] font-bold px-2.5 py-1 num shrink-0">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#2F5BEA] text-white text-[11px] font-bold px-2.5 py-1 num shrink-0">
                     <ArrowUpRight className="w-3 h-3" />+{sp.pct}%
                   </span>
                 </div>
@@ -300,8 +300,8 @@ export function LeaksScreen({
           {/* FINMA #1251 — Budget Cards (Solid Pill + 2-up Mini Boxes + Thick Bar) */}
           <section className="space-y-3">
             <div className="flex items-center justify-between px-0.5">
-              <h2 className="text-[15px] font-bold text-[#292522]">Budget guardrails</h2>
-              <span className="text-[11px] text-[#7A7169]">Tap to edit</span>
+              <h2 className="text-[15px] font-bold text-[#0F172A]">Budget guardrails</h2>
+              <span className="text-[11px] text-[#667085]">Tap to edit</span>
             </div>
             <div className="space-y-2.5">
               {budgetAlerts.map((b) => {
@@ -312,20 +312,20 @@ export function LeaksScreen({
                     key={b.category}
                     type="button"
                     onClick={() => openBudgetEdit(b.category, b.limit)}
-                    className="w-full text-left rounded-[22px] bg-white border border-[#EBE4DB] hover:border-[#D6C9BA] p-4 space-y-3 transition-colors cursor-pointer"
+                    className="w-full text-left rounded-[22px] bg-white border border-[#E3E8EF] hover:border-[#C0C6D0] p-4 space-y-3 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#292522]">
+                      <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0F172A]">
                         {b.category}
-                        <Pencil className="w-3 h-3 text-[#968C83]" />
+                        <Pencil className="w-3 h-3 text-[#7A8394]" />
                       </span>
                       <span
                         className={`rounded-full text-[10.5px] font-bold px-2.5 py-0.5 num ${
                           b.status === 'exceeded'
                             ? 'bg-[#B43C2E] text-white'
                             : b.status === 'warning'
-                            ? 'bg-[#D8A64E] text-[#292522]'
-                            : 'bg-[#ECF2E8] text-[#49633F]'
+                            ? 'bg-[#D8A64E] text-[#0F172A]'
+                            : 'bg-[#EAF3EE] text-[#2F6B4F]'
                         }`}
                       >
                         {b.pct}% spent
@@ -340,22 +340,22 @@ export function LeaksScreen({
                             : 'bg-[#FFFDF9] border-[1.5px] border-[#D8A64E]'
                         }`}
                       >
-                        <p className="text-[10px] font-medium text-[#7A7169]">
+                        <p className="text-[10px] font-medium text-[#667085]">
                           {over > 0 ? 'Over budget' : 'Left this month'}
                         </p>
                         <MoneyNumber
                           amount={over > 0 ? over : left}
                           className={`text-[15.5px] font-bold mt-0.5 ${
-                            over > 0 ? 'text-[#B43C2E]' : 'text-[#292522]'
+                            over > 0 ? 'text-[#B43C2E]' : 'text-[#0F172A]'
                           }`}
                           symbolClassName="text-[10px] font-semibold opacity-70 align-top mr-0.5"
                         />
                       </div>
-                      <div className="rounded-[12px] bg-[#F4EFE8] px-3 py-2">
-                        <p className="text-[10px] font-medium text-[#7A7169]">Monthly cap</p>
+                      <div className="rounded-[12px] bg-[#ECEDF0] px-3 py-2">
+                        <p className="text-[10px] font-medium text-[#667085]">Monthly cap</p>
                         <MoneyNumber
                           amount={b.limit}
-                          className="text-[15.5px] font-bold text-[#292522] mt-0.5"
+                          className="text-[15.5px] font-bold text-[#0F172A] mt-0.5"
                           symbolClassName="text-[10px] font-semibold opacity-70 align-top mr-0.5"
                         />
                       </div>
@@ -368,7 +368,7 @@ export function LeaksScreen({
                           ? '#B43C2E'
                           : b.status === 'warning'
                           ? '#D8A64E'
-                          : '#66845A'
+                          : '#3E8763'
                       }
                       height="h-3"
                     />
@@ -388,28 +388,28 @@ export function LeaksScreen({
                 key={m.merchant}
                 type="button"
                 onClick={() => onInspectMerchant(m.merchant)}
-                className="w-full rounded-[18px] bg-white border border-[#EBE4DB] hover:border-[#D3C4B4] p-3.5 flex items-center gap-3 text-left cursor-pointer"
+                className="w-full rounded-[18px] bg-white border border-[#E3E8EF] hover:border-[#BBC1CC] p-3.5 flex items-center gap-3 text-left cursor-pointer"
               >
                 <MerchantBadge name={m.merchant} category={m.category} size="md" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-[13.5px] font-semibold text-[#292522] truncate">{m.merchant}</p>
+                    <p className="text-[13.5px] font-semibold text-[#0F172A] truncate">{m.merchant}</p>
                     {m.isEssentialMajority && (
-                      <span className="rounded-full bg-[#ECF2E8] text-[#49633F] text-[10px] font-semibold px-1.5 py-0.5 shrink-0">
+                      <span className="rounded-full bg-[#EAF3EE] text-[#2F6B4F] text-[10px] font-semibold px-1.5 py-0.5 shrink-0">
                         Need
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#7A7169]">
+                  <p className="text-[11px] text-[#667085]">
                     {m.count} orders · Avg {formatINR(m.avgAmount)}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-[14.5px] font-bold text-[#292522] num">{formatINR(m.amount)}</p>
+                  <p className="text-[14.5px] font-bold text-[#0F172A] num">{formatINR(m.amount)}</p>
                   {m.deltaPercent !== null && (
                     <p
                       className={`text-[10.5px] font-semibold num ${
-                        m.deltaPercent > 0 ? 'text-[#C65D35]' : 'text-[#49633F]'
+                        m.deltaPercent > 0 ? 'text-[#2F5BEA]' : 'text-[#2F6B4F]'
                       }`}
                     >
                       {m.deltaPercent > 0 ? '+' : ''}
@@ -420,7 +420,7 @@ export function LeaksScreen({
               </button>
             ))
           ) : (
-            <p className="p-6 text-center text-[13px] text-[#7A7169]">No merchant data yet.</p>
+            <p className="p-6 text-center text-[13px] text-[#667085]">No merchant data yet.</p>
           )}
         </div>
       )}
@@ -428,13 +428,13 @@ export function LeaksScreen({
       {subView === 'ledger' && (
         <div className="space-y-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#968C83] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#7A8394] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search merchant or category…"
-              className="w-full rounded-full border border-[#E6DDD2] bg-white pl-10 pr-4 py-2.5 text-[13px] text-[#292522] placeholder:text-[#968C83] focus:border-[#9E4529] focus:outline-none"
+              className="w-full rounded-full border border-[#D7DAE1] bg-white pl-10 pr-4 py-2.5 text-[13px] text-[#0F172A] placeholder:text-[#7A8394] focus:border-[#1E3FB8] focus:outline-none"
             />
           </div>
 
@@ -446,8 +446,8 @@ export function LeaksScreen({
                 onClick={() => setNecessityFilter(f)}
                 className={`px-3 py-1.5 rounded-full text-[11.5px] font-semibold shrink-0 cursor-pointer ${
                   necessityFilter === f
-                    ? 'bg-[#292522] text-[#FFF7ED]'
-                    : 'bg-[#F2EDE6] text-[#5A524B]'
+                    ? 'bg-[#0F172A] text-[#F2F5FF]'
+                    : 'bg-[#EDF0F5] text-[#475467]'
                 }`}
               >
                 {f === 'all' ? 'All' : f === 'discretionary' ? 'Discretionary' : 'Essential'}
@@ -457,7 +457,7 @@ export function LeaksScreen({
               aria-label="Filter by category"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="rounded-full bg-[#F2EDE6] px-3 py-1.5 text-[11.5px] font-semibold text-[#5A524B] shrink-0"
+              className="rounded-full bg-[#EDF0F5] px-3 py-1.5 text-[11.5px] font-semibold text-[#475467] shrink-0"
             >
               <option value="All">All categories</option>
               {EXPENSE_CATEGORIES.map((c) => (
@@ -477,22 +477,22 @@ export function LeaksScreen({
                     key={tx.id}
                     type="button"
                     onClick={() => onEditTransaction(tx)}
-                    className="w-full rounded-[16px] bg-white border border-[#EEE8E0] hover:border-[#D9CFC3] px-3.5 py-2.5 flex items-center gap-3 text-left cursor-pointer"
+                    className="w-full rounded-[16px] bg-white border border-[#E4E6EA] hover:border-[#C7CCD5] px-3.5 py-2.5 flex items-center gap-3 text-left cursor-pointer"
                   >
                     <MerchantBadge name={tx.merchant} category={tx.category} size="sm" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-semibold text-[#292522] truncate">{tx.merchant}</p>
-                      <p className="text-[11px] text-[#7A7169] truncate">
+                      <p className="text-[13px] font-semibold text-[#0F172A] truncate">{tx.merchant}</p>
+                      <p className="text-[11px] text-[#667085] truncate">
                         {formatShortDate(tx.date)} · {acc?.name ?? 'Account'}
                       </p>
                     </div>
                     <span
                       className={`text-[13.5px] font-bold num shrink-0 ${
                         tx.type === 'income'
-                          ? 'text-[#49633F]'
+                          ? 'text-[#2F6B4F]'
                           : tx.type === 'transfer'
-                          ? 'text-[#7A7169]'
-                          : 'text-[#C65D35]'
+                          ? 'text-[#667085]'
+                          : 'text-[#2F5BEA]'
                       }`}
                     >
                       {tx.type === 'income' ? '+' : tx.type === 'transfer' ? '' : '-'}
@@ -502,7 +502,7 @@ export function LeaksScreen({
                 );
               })
             ) : (
-              <p className="p-6 text-center text-[13px] text-[#7A7169]">No matching transactions.</p>
+              <p className="p-6 text-center text-[13px] text-[#667085]">No matching transactions.</p>
             )}
           </div>
         </div>

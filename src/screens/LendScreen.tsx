@@ -20,9 +20,9 @@ interface LendScreenProps {
 }
 
 const STATUS_META: Record<ComputedLoanStatus, { label: string; bg: string; fg: string }> = {
-  fully_paid: { label: 'Settled', bg: '#66845A', fg: '#FFFFFF' },
-  partially_paid: { label: 'Partial', bg: '#D8A64E', fg: '#292522' },
-  pending: { label: 'Pending', bg: '#EFEAE2', fg: '#5A524B' },
+  fully_paid: { label: 'Settled', bg: '#3E8763', fg: '#FFFFFF' },
+  partially_paid: { label: 'Partial', bg: '#D8A64E', fg: '#0F172A' },
+  pending: { label: 'Pending', bg: '#E5E7EC', fg: '#475467' },
   overdue: { label: 'Overdue', bg: '#B43C2E', fg: '#FFFFFF' },
 };
 
@@ -164,7 +164,7 @@ export function LendScreen({
         <div className="relative z-10">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#FFE8D6]">Personal Money Ledger</p>
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#D5DEFB]">Personal Money Ledger</p>
               <h1 className="text-[22px] font-extrabold tracking-tight mt-0.5 leading-tight">
                 Lend &amp; Loan
               </h1>
@@ -191,7 +191,7 @@ export function LendScreen({
               <p className="text-[20px] font-extrabold num mt-0.5 text-white">
                 {formatINR(summary.totalLentOutstanding)}
               </p>
-              <p className="text-[10px] text-[#FFE8D6] mt-0.5">
+              <p className="text-[10px] text-[#D5DEFB] mt-0.5">
                 {summary.lentPeopleCount} {summary.lentPeopleCount === 1 ? 'person' : 'people'}
                 {summary.overdueLentCount > 0 ? ` · ${summary.overdueLentCount} overdue` : ''}
               </p>
@@ -210,7 +210,7 @@ export function LendScreen({
               <p className="text-[20px] font-extrabold num mt-0.5 text-white">
                 {formatINR(summary.totalBorrowedOutstanding)}
               </p>
-              <p className="text-[10px] text-[#FFE8D6] mt-0.5">
+              <p className="text-[10px] text-[#D5DEFB] mt-0.5">
                 {summary.borrowedPeopleCount} {summary.borrowedPeopleCount === 1 ? 'person' : 'people'}
                 {summary.overdueBorrowedCount > 0 ? ` · ${summary.overdueBorrowedCount} overdue` : ''}
               </p>
@@ -222,13 +222,13 @@ export function LendScreen({
       {/* Search & Status Pills */}
       <div className="space-y-2.5">
         <div className="relative">
-          <Search className="w-4 h-4 text-[#968C83] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7A8394] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search person, purpose, or date…"
-            className="w-full rounded-full border border-[#E6DDD2] bg-white pl-10 pr-4 py-2.5 text-[13px] text-[#292522] placeholder:text-[#968C83] focus:border-[#9E4529] focus:outline-none"
+            className="w-full rounded-full border border-[#D7DAE1] bg-white pl-10 pr-4 py-2.5 text-[13px] text-[#0F172A] placeholder:text-[#7A8394] focus:border-[#1E3FB8] focus:outline-none"
           />
         </div>
 
@@ -247,7 +247,7 @@ export function LendScreen({
               type="button"
               onClick={() => setStatusFilter(s.id)}
               className={`px-3 py-1.5 rounded-full text-[11.5px] font-semibold shrink-0 cursor-pointer ${
-                statusFilter === s.id ? 'bg-[#9A3B1E] text-white' : 'bg-[#F3ECE4] text-[#5C4F45]'
+                statusFilter === s.id ? 'bg-[#1E3FB8] text-white' : 'bg-[#E9EBEE] text-[#484E59]'
               }`}
             >
               {s.label}
@@ -273,21 +273,21 @@ export function LendScreen({
             return (
               <article
                 key={loan.id}
-                className="rounded-[20px] bg-white border border-[#EBE4DB] p-4 space-y-3"
+                className="rounded-[20px] bg-white border border-[#E3E8EF] p-4 space-y-3"
               >
                 <div className="flex items-start gap-3">
                   <div
                     className={`w-11 h-11 rounded-[14px] font-bold text-[13px] flex items-center justify-center shrink-0 ${
                       status === 'fully_paid'
-                        ? 'bg-[#ECF2E8] text-[#49633F]'
-                        : 'bg-[#F5EDE3] text-[#9E4529]'
+                        ? 'bg-[#EAF3EE] text-[#2F6B4F]'
+                        : 'bg-[#E9EBEF] text-[#1E3FB8]'
                     }`}
                   >
                     {status === 'fully_paid' ? <CheckCircle2 className="w-5 h-5" /> : initials}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-[14.5px] font-bold text-[#292522] truncate">
+                      <h3 className="text-[14.5px] font-bold text-[#0F172A] truncate">
                         {loan.personName}
                       </h3>
                       <span
@@ -297,28 +297,28 @@ export function LendScreen({
                         {meta.label}
                       </span>
                     </div>
-                    <p className="text-[11.5px] text-[#7A7169] truncate mt-0.5">
+                    <p className="text-[11.5px] text-[#667085] truncate mt-0.5">
                       {loan.purpose} · {loan.paymentMethod}
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 rounded-[14px] bg-[#F7F3EC] px-3 py-2.5">
+                <div className="grid grid-cols-3 gap-2 rounded-[14px] bg-[#F0F1F3] px-3 py-2.5">
                   <div>
-                    <p className="text-[10px] text-[#7A7169]">Original</p>
-                    <p className="text-[13px] font-bold text-[#292522] num">{formatINR(loan.amount)}</p>
+                    <p className="text-[10px] text-[#667085]">Original</p>
+                    <p className="text-[13px] font-bold text-[#0F172A] num">{formatINR(loan.amount)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-[#7A7169]">Repaid</p>
-                    <p className="text-[13px] font-bold text-[#49633F] num">{formatINR(repaid)}</p>
+                    <p className="text-[10px] text-[#667085]">Repaid</p>
+                    <p className="text-[13px] font-bold text-[#2F6B4F] num">{formatINR(repaid)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-[#7A7169]">Balance</p>
-                    <p className="text-[13px] font-bold text-[#9E4529] num">{formatINR(outstanding)}</p>
+                    <p className="text-[10px] text-[#667085]">Balance</p>
+                    <p className="text-[13px] font-bold text-[#1E3FB8] num">{formatINR(outstanding)}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-[11px] text-[#7A7169]">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#667085]">
                   <Clock className="w-3.5 h-3.5" />
                   <span>
                     {formatShortDate(loan.date)} → Due {formatShortDate(loan.expectedRepaymentDate)}
@@ -339,7 +339,7 @@ export function LendScreen({
                       type="button"
                       onClick={() => copyReminder(loan)}
                       aria-label={`Copy reminder for ${loan.personName}`}
-                      className="w-8 h-8 rounded-full bg-[#F7E8DE] text-[#9E4529] hover:bg-[#EED7C7] flex items-center justify-center cursor-pointer"
+                      className="w-8 h-8 rounded-full bg-[#E4EAFE] text-[#1E3FB8] hover:bg-[#D5DEFB] flex items-center justify-center cursor-pointer"
                     >
                       <BellRing className="w-3.5 h-3.5" />
                     </button>
@@ -349,11 +349,11 @@ export function LendScreen({
             );
           })
         ) : (
-          <div className="rounded-[24px] bg-white border border-dashed border-[#D8CEC2] p-6 text-center">
-            <p className="text-[15px] font-bold text-[#292522]">
+          <div className="rounded-[24px] bg-white border border-dashed border-[#C6CBD4] p-6 text-center">
+            <p className="text-[15px] font-bold text-[#0F172A]">
               No {direction === 'lent' ? 'lending' : 'borrowing'} entries
             </p>
-            <p className="text-[12.5px] text-[#7A7169] mt-1 mb-3">
+            <p className="text-[12.5px] text-[#667085] mt-1 mb-3">
               Keep clear, polite records of every rupee shared.
             </p>
             <InlineChip tone="solid" onClick={openNew}>
@@ -371,14 +371,14 @@ export function LendScreen({
         subtitle="Permanent chronological record with repayment tracking."
       >
         <form onSubmit={handleAddLoan} className="space-y-3.5">
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#EFEAE2] rounded-full">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#E5E7EC] rounded-full">
             {(['lent', 'borrowed'] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDirection(d)}
                 className={`py-2 rounded-full text-[12px] font-semibold cursor-pointer ${
-                  direction === d ? 'bg-white text-[#292522] shadow-sm' : 'text-[#7A7169]'
+                  direction === d ? 'bg-white text-[#0F172A] shadow-sm' : 'text-[#667085]'
                 }`}
               >
                 {d === 'lent' ? 'I Lent Money' : 'I Borrowed'}
@@ -486,34 +486,34 @@ export function LendScreen({
       >
         {activeLoanDetail && (
           <div className="space-y-4">
-            <div className="rounded-2xl bg-[#FFF7ED] border border-[#EDE0D1] p-3.5 text-[13px] space-y-1.5">
+            <div className="rounded-2xl bg-[#F2F5FF] border border-[#D5DEFB] p-3.5 text-[13px] space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-[#7A7169]">Purpose</span>
-                <span className="font-semibold text-[#292522]">{activeLoanDetail.purpose}</span>
+                <span className="text-[#667085]">Purpose</span>
+                <span className="font-semibold text-[#0F172A]">{activeLoanDetail.purpose}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#7A7169]">Expected repayment</span>
-                <span className="font-semibold text-[#292522]">
+                <span className="text-[#667085]">Expected repayment</span>
+                <span className="font-semibold text-[#0F172A]">
                   {formatLongDate(activeLoanDetail.expectedRepaymentDate)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#7A7169]">Outstanding balance</span>
-                <span className="font-bold text-[#9E4529] num">
+                <span className="text-[#667085]">Outstanding balance</span>
+                <span className="font-bold text-[#1E3FB8] num">
                   {formatINR(computeLoanOutstanding(activeLoanDetail))}
                 </span>
               </div>
             </div>
 
             <div>
-              <h3 className="text-[13px] font-bold text-[#292522] mb-2">Chronological history</h3>
-              <ol className="space-y-2.5 border-l-2 border-[#EBE4DB] pl-3.5 ml-1.5">
+              <h3 className="text-[13px] font-bold text-[#0F172A] mb-2">Chronological history</h3>
+              <ol className="space-y-2.5 border-l-2 border-[#E3E8EF] pl-3.5 ml-1.5">
                 <li className="relative">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#C65D35] absolute -left-[20px] top-1.5" />
-                  <p className="text-[13px] font-semibold text-[#292522]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#2F5BEA] absolute -left-[20px] top-1.5" />
+                  <p className="text-[13px] font-semibold text-[#0F172A]">
                     Original entry · {formatINR(activeLoanDetail.amount)}
                   </p>
-                  <p className="text-[11px] text-[#7A7169]">
+                  <p className="text-[11px] text-[#667085]">
                     {formatLongDate(activeLoanDetail.date)} · {activeLoanDetail.paymentMethod}
                   </p>
                 </li>
@@ -521,18 +521,18 @@ export function LendScreen({
                   .sort((a, b) => a.date.localeCompare(b.date))
                   .map((r) => (
                     <li key={r.id} className="relative">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#66845A] absolute -left-[20px] top-1.5" />
-                      <p className="text-[13px] font-semibold text-[#49633F]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#3E8763] absolute -left-[20px] top-1.5" />
+                      <p className="text-[13px] font-semibold text-[#2F6B4F]">
                         Repayment · {formatINR(r.amount)}
                       </p>
-                      <p className="text-[11px] text-[#7A7169]">
+                      <p className="text-[11px] text-[#667085]">
                         {formatLongDate(r.date)} · {r.paymentMethod}
                         {r.note ? ` · ${r.note}` : ''}
                       </p>
                     </li>
                   ))}
                 {computeLoanOutstanding(activeLoanDetail) === 0 && (
-                  <li className="relative flex items-center gap-1.5 text-[12.5px] font-semibold text-[#49633F]">
+                  <li className="relative flex items-center gap-1.5 text-[12.5px] font-semibold text-[#2F6B4F]">
                     <CheckCircle2 className="w-4 h-4" /> Fully settled
                   </li>
                 )}

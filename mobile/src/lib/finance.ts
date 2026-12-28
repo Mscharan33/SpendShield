@@ -349,10 +349,11 @@ export function computeSubscriptionSummary(subscriptions: Subscription[], refDat
   const monthlyCommit = active.reduce((sum, s) => sum + monthlyEquivalent(s), 0);
   const upcoming = active
     .filter((s) => {
-      const diff = daysBetween(refDate, s.nextPaymentDate);
-      return diff >= 0 && diff <= 14;
+      // Past dates stay in the list: only manual payments can be past, and a missed one must show.
+      return daysBetween(refDate, s.nextPaymentDate) <= 14;
     })
     .sort((a, b) => a.nextPaymentDate.localeCompare(b.nextPaymentDate));
+  const overdue = upcoming.filter((s) => s.nextPaymentDate < refDate);
   const unused = active.filter((s) => isSubscriptionUnused(s, refDate));
   const cancellationTracking = subscriptions.filter(
     (s) => s.status === 'cancellation_requested' || s.status === 'cancelled'
@@ -364,6 +365,7 @@ export function computeSubscriptionSummary(subscriptions: Subscription[], refDat
     monthlyCommit,
     yearlyCommit: monthlyCommit * 12,
     upcoming,
+    overdue,
     unused,
     cancellationTracking,
     autoPayCount,
@@ -377,6 +379,17 @@ function addMonthsISO(isoDate: string, months: number, day: number): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
     dt.getDate()
   ).padStart(2, '0')}`;
+}
+
+/** The date of the payment after the one that was just paid. */
+export function advanceSubscriptionDate(sub: Subscription): Subscription {
+  const months = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+  const billingDay = sub.billingDay ?? Number(sub.nextPaymentDate.slice(8));
+  const next =
+    sub.frequency === 'weekly'
+      ? addDaysISO(sub.nextPaymentDate, 7)
+      : addMonthsISO(sub.nextPaymentDate, months[sub.frequency], billingDay);
+  return { ...sub, nextPaymentDate: next, billingDay };
 }
 
 /**
@@ -482,7 +495,7 @@ export interface ContextualInsight {
   body: string;
   ctaLabel: string;
   targetTab: 'leaks' | 'gullak' | 'alerts' | 'lend';
-  tone: 'terracotta' | 'gold' | 'sage';
+  tone: 'primary' | 'gold' | 'sage';
 }
 
 export function generateContextualInsight(state: AppState): ContextualInsight {
@@ -503,7 +516,7 @@ export function generateContextualInsight(state: AppState): ContextualInsight {
       )}. Cutting even 40% adds about ₹${savePotential.toLocaleString('en-IN')} straight to your Gullak.`,
       ctaLabel: 'Inspect leaks',
       targetTab: 'leaks',
-      tone: 'terracotta',
+      tone: 'primary',
     };
   }
 
