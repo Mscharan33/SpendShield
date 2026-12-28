@@ -2,7 +2,7 @@
 
 **Stop Money Leaks. Start Building Dreams.**
 
-SpendShield is an Indian personal finance app designed around the warmth of a traditional **terracotta Gullak** — helping students, freshers, and working professionals track accounts, spot repeat small money leaks, manage UPI AutoPay renewals, maintain a personal Lend & Loan ledger, and save toward meaningful goals.
+SpendShield is an Indian personal finance app built around the **Gullak**, the traditional clay savings pot — helping students, freshers, and working professionals track accounts, spot repeat small money leaks, manage UPI AutoPay renewals, maintain a personal Lend & Loan ledger, and save toward meaningful goals.
 
 Built for the **Sarvam AI Year-End Hackathon (Dec 25–30)** · Track: **Resolution 03 — Save More Money**
 
@@ -10,12 +10,18 @@ Built for the **Sarvam AI Year-End Hackathon (Dec 25–30)** · Track: **Resolut
 
 ## Features
 
-- **Home Dashboard (`HomeScreen`)** — Terracotta Gullak hero with live available balance, hide/show masking, monthly savings rate, linked bank account pills, 5 thumb-first quick actions, cycling contextual insights, animated Digital Gullak drop preview, SVG donut spending chart (`Day / Week / Month`), app-wise spend grid, and searchable recent transactions.
-- **Money Leaks (`LeaksScreen`)** — Weighted category bubbles, 4-month spend trend pill bars, frequent small discretionary leak detection (≤ ₹450), category spike alerts vs. last month, editable monthly budget guardrails, merchant breakdown, and full transaction ledger.
-- **Digital Gullak (`GullakScreen`)** — Goal-based virtual savings pockets (`Travel`, `Gadget`, `Gift`, `Safety`, `Education`, `Home`), cumulative savings growth sparkline, animated coin deposit, pause/resume, contribution history, and goal completion tracking.
-- **Alerts & AutoPay (`AlertsScreen`)** — Upcoming renewal countdowns, unused subscription warnings (30+ days), AutoPay/mandate tracking, manual cancellation logging, and add/edit reminders.
-- **Lend & Loan Ledger (`LendScreen`)** — Separate `Yet to Receive` / `Yet to Repay` ledgers, partial & full repayment tracking, overdue badges, chronological history, and one-tap polite reminder copy to clipboard.
-- **Shared Sheets & Onboarding** — Quick Add (`Expense / Income / Transfer` with auto-categorization), Accounts & Wallets (**with CSV bank statement import**), Merchant Detail (`Essential` vs. `Discretionary` toggle), Profile & Settings (demo data / empty state / replay tour), and a 3-slide Welcome Onboarding flow.
+- **Home (`HomeScreen`)** — Live balance card with hide/show, account pills, quick actions, month spend vs budget, short insights, Gullak preview with a confirmed **Add ₹500**, recent transactions with real brand logos, and a nightly cash check-in.
+- **Leaks (`LeaksScreen`)** — Where money goes by category, 4-month trend, frequent small spends (≤ ₹450), category spikes, budget guardrails, merchant breakdown and the full ledger.
+- **Gullak (`GullakScreen`)** — Goal-based savings pockets with a growth chart, deposits, history, pause/resume, edit and goal-reached celebration.
+- **Payments (`AlertsScreen`)** — Renewal countdowns, unused-subscription warnings, AutoPay tracking, **overdue manual payments with Mark paid**, and cancellation logging.
+- **Lend (`LendScreen`)** — "You will get" and "You owe" ledgers, partial and full repayments, overdue badges and one-tap polite reminders.
+- **Profile tab (`ProfileModal`)** — Full-screen profile with photo, camera or animated avatar, stats (entries, streak, saved), budget, reminders, export and privacy pages.
+- **Voice and AI (Sarvam)** — Smart Fill, voice entry (Saaras), AI coach, translation (Mayura) and spoken replies (Bulbul).
+- **Import** — Paste a bank CSV, or paste bank and UPI **SMS alerts**: they are read on the phone into transactions. On an Android build, optional **auto-capture** reads bank texts when the app opens and asks you to review them first.
+- **First-run flow** — 4-slide tour, a short setup, and an empty start with a Get started checklist (sample data is optional).
+- **Careful by design** — Pause, edit, mark paid, deposits and repayments ask for confirmation. Deletes and resets always do.
+
+More detail for each module is in [`docs/`](docs/README.md).
 
 ---
 
@@ -25,14 +31,17 @@ Built for the **Sarvam AI Year-End Hackathon (Dec 25–30)** · Track: **Resolut
 SpendShield/
 ├── mobile/                 # React Native (Expo SDK 52 + TypeScript) app base
 │   ├── App.tsx             # Root state, AsyncStorage persistence & navigation
-│   ├── assets/             # gullak-hero.jpg
+│   ├── assets/             # icons, splash, merchant logos
+│   ├── modules/sms-inbox/  # Android-only native SMS reader
 │   └── src/
-│       ├── theme.ts        # Indian fintech color palette & shadows
+│       ├── theme.ts        # Blue brand palette
 │       ├── types.ts        # Shared domain models
 │       ├── data/seed.ts    # Realistic Indian sample data & empty state
 │       ├── lib/            # finance.ts, format.ts, storage.ts (AsyncStorage)
 │       ├── components/     # BottomNav, BrandIcons, MerchantBadge, ui & modals
-│       └── screens/        # Home, Leaks, Gullak, Alerts, Lend
+│       └── screens/        # Home, Leaks, Gullak, Alerts (Payments), Lend
+├── docs/                   # One page per module
+├── demo/                   # Demo video and GIF
 ├── src/                    # Original Web app (React 18 + Vite 6 + Tailwind v4)
 ├── public/                 # Web assets
 ├── package.json            # Web scripts
@@ -48,7 +57,7 @@ SpendShield/
 - **GitHub Repo (Public):** https://github.com/Mscharan33/SpendShield
 - **Registered Email / Name / Team / Discord:** *(Fill on the leaderboard update form using your Luma registration details)*
 - **Live Link:** *(To be added after deployment)*
-- **Demo Video:** *(To be added before final submission)*
+- **Demo Video:** [`demo/spendshield-demo.mp4`](demo/spendshield-demo.mp4) · GIF preview below
 
 ### Sarvam AI Products
 
@@ -56,8 +65,8 @@ SpendShield/
 | --- | --- | --- |
 | **Sarvam 105B** | Smart expense parser (`QuickAddModal`) & personalized **Gullak Coach** (`SarvamCoachModal`) via `POST /v1/chat/completions` | ✅ Implemented (`mobile/src/lib/sarvam.ts`) |
 | **Mayura / Sarvam Translate** | Multi-language translation across English + 10 Indian languages via `POST /translate` (`mayura:v1`) | ✅ Implemented (`mobile/src/lib/sarvam.ts`) |
-| **Saaras (STT)** | Voice expense logging in Indian languages & Hinglish | Planned (Sprint 2) |
-| **Bulbul (TTS)** | Spoken AutoPay alerts, leak warnings & savings milestones | Planned (Sprint 2) |
+| **Saaras (STT)** | Voice expense logging in Indian languages & Hinglish | ✅ Implemented (`QuickAddModal`) |
+| **Bulbul (TTS)** | Spoken coach replies | ✅ Implemented (`SarvamCoachModal`) |
 | **Sarvam Prism** | `Essential` vs. `Discretionary` probability classification | Planned (Sprint 2) |
 | **Document AI** | Receipt / bill & bank statement extraction | Planned (Sprint 3) |
 
@@ -100,7 +109,7 @@ npm run build       # Type-check and production build
 
 ---
 
-## Environment Variables (Upcoming Sarvam AI Integration)
+## Environment Variables
 
 Never commit your API key. When wiring Sarvam AI endpoints, copy `.env.example` to `.env`:
 
@@ -114,7 +123,7 @@ Get your key from [Sarvam Indus](https://indus.sarvam.ai/key-management).
 
 ## Tech Stack
 
-- **Mobile:** React Native, Expo SDK 52, TypeScript, `react-native-svg`, `@react-native-async-storage/async-storage`, `expo-linear-gradient`, `expo-clipboard`, `@expo/vector-icons`
+- **Mobile:** React Native, Expo SDK 52, TypeScript, `react-native-svg`, `expo-image-picker`, `expo-haptics`, `@react-native-async-storage/async-storage`, `expo-linear-gradient`, `expo-clipboard`, `@expo/vector-icons`
 - **Web:** React 18, TypeScript, Vite 6, Tailwind CSS v4, Recharts, Lucide React
 - **State & Storage:** Deterministic ledger calculations (`finance.ts`), persisted locally via `AsyncStorage` (mobile) / `localStorage` (web)
 
@@ -122,9 +131,21 @@ Get your key from [Sarvam Indus](https://indus.sarvam.ai/key-management).
 
 ## Demo
 
-Smart Fill with Sarvam 105B turning "Zomato pe 350 kharch kiye" into a filled expense:
+Home, Smart Fill turning "Zomato pe 350 kharch kiye" into a filled expense, Leaks, Gullak, Payments, Lend, the Profile tab, and bank SMS import:
 
-<img src="demo/smart-fill.gif" alt="SpendShield home screen, Smart Fill filling in a 350 rupee Zomato expense, then the Leaks and Gullak screens" width="300">
+<img src="demo/spendshield-demo.gif" alt="SpendShield demo: Home, Smart Fill, Leaks, Gullak, Payments, Lend, Profile and bank SMS import" width="300">
+
+Full video: [`demo/spendshield-demo.mp4`](demo/spendshield-demo.mp4)
+
+### Build an Android APK
+
+Bank SMS auto-capture needs a native build (it does not run in Expo Go or on the web):
+
+```bash
+cd mobile
+npx eas-cli login
+npx eas-cli build -p android --profile preview
+```
 
 ## Privacy Note
 
@@ -138,6 +159,8 @@ The **mobile app's AI features send some of that data to [Sarvam AI](https://www
 | **Smart Fill** | The text you type into it |
 | **Voice entry** (Saaras) | Your recording of up to 30 seconds |
 | **Listen** (Bulbul) | The coach's reply that you ask to hear |
+
+**Bank SMS** is read on the phone only. The text of those messages is never uploaded, and nothing is added to your ledger until you review it.
 | **Translation** | The coach's reply that you ask to translate |
 
 Nothing is sent to Sarvam unless you use one of these features. The web app has no AI features.
