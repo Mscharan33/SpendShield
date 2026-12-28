@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, BackHandler, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, AppState as RNAppState, BackHandler, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -48,6 +48,9 @@ import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ToastContext } from './src/components/ui';
 import { Pane } from './src/components/motion';
 import { haptics } from './src/lib/haptics';
+import { SmsReviewModal } from './src/components/SmsReviewModal';
+import { SmsDraft, canReadSms, hasSmsPermission, scanBankSms } from './src/lib/smsCapture';
+import { generateId } from './src/lib/format';
 
 // Keep layouts intact when the phone's font size is set very large.
 (Text as any).defaultProps = { ...((Text as any).defaultProps ?? {}), maxFontSizeMultiplier: 1.3 };
@@ -75,6 +78,8 @@ function SpendShieldApp() {
 
   const insets = useSafeAreaInsets();
   const canSave = useRef(true);
+  const [smsDrafts, setSmsDrafts] = useState<SmsDraft[]>([]);
+  const scanning = useRef(false);
 
   useEffect(() => {
     loadState().then((result) => {
@@ -94,6 +99,59 @@ function SpendShieldApp() {
       if (!ok) showToast('Could not save your changes. Free up storage and try again.');
     });
   }, [state]);
+
+  // Look for new bank texts when the app opens and whenever it comes back to the front.
+  const stateRef = useRef<AppState | null>(null);
+  stateRef.current = state;
+  async function scanSms() {
+    const current = stateRef.current;
+    if (!canReadSms || scanning.current || !current?.profile.smsCapture?.enabled) return;
+    if (!current.profile.hasCompletedOnboarding) return;
+    scanning.current = true;
+    try {
+      if (!(await hasSmsPermission())) return;
+      const since = current.profile.smsCapture.lastScanAt ?? Date.now() - 7 * 24 * 3600 * 1000;
+      const started = Date.now();
+      const drafts = await scanBankSms(since, current.accounts, current.transactions, () => generateId('sms'));
+      setState((prev) =>
+        prev ? { ...prev, profile: { ...prev.profile, smsCapture: { enabled: true, lastScanAt: started } } } : prev
+      );
+      if (drafts.length > 0) setSmsDrafts(drafts);
+    } catch {
+      // Reading texts is a bonus; a failure must never get in the way of using the app.
+    } finally {
+      scanning.current = false;
+    }
+  }
+  const hasState = state !== null;
+  useEffect(() => {
+    if (!hasState) return;
+    scanSms();
+    const sub = RNAppState.addEventListener('change', (s) => {
+      if (s === 'active') scanSms();
+    });
+    return () => sub.remove();
+  }, [hasState]);
+
+  function handleAddSmsDrafts(selected: SmsDraft[]) {
+    if (selected.length > 0) {
+      const txs: Transaction[] = selected.map((d) => ({
+        id: generateId('imp'),
+        type: d.row.type,
+        amount: d.row.amount,
+        date: d.row.date,
+        merchant: d.row.merchant,
+        category: d.row.category,
+        accountId: d.accountId,
+        isNecessary: ['Groceries', 'Rent & Housing', 'Bills & Utilities', 'Health'].includes(d.row.category),
+        paymentMethod: /upi|vpa/i.test(d.row.raw) ? 'UPI' : 'NetBanking',
+        imported: true,
+      }));
+      setState((prev) => (prev ? { ...prev, transactions: [...txs, ...prev.transactions] } : prev));
+      showToast(`Added ${txs.length} ${txs.length === 1 ? 'entry' : 'entries'} from bank messages`);
+    }
+    setSmsDrafts([]);
+  }
 
   // Android back button returns to Home before leaving the app.
   useEffect(() => {
@@ -476,6 +534,13 @@ function SpendShieldApp() {
         onClose={() => setInspectMerchant(null)}
         state={state}
         onToggleNecessary={handleToggleNecessary}
+      />
+
+      <SmsReviewModal
+        drafts={smsDrafts}
+        accounts={state.accounts}
+        onAdd={handleAddSmsDrafts}
+        onClose={() => setSmsDrafts([])}
       />
 
       <OnboardingOverlay

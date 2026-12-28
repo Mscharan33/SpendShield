@@ -10,6 +10,7 @@ import { computeGoalSaved, computeLoggingStreak } from '../lib/finance';
 import { formatCompactINR, formatINR } from '../lib/format';
 import { confirmAction, confirmDestructive } from '../lib/confirm';
 import { parseAmount } from '../lib/validate';
+import { canReadSms, requestSmsPermission } from '../lib/smsCapture';
 import { DEFAULT_CASH_REMINDER_HOUR, formatReminderHour } from '../lib/notifications';
 
 interface ProfileModalProps {
@@ -183,6 +184,22 @@ export function ProfileModal({
     }
   }
 
+  async function toggleSmsCapture(next: boolean) {
+    if (next) {
+      const ok = await requestSmsPermission();
+      if (!ok) {
+        setError('Allow SMS access to turn this on. You can change it in your phone settings.');
+        return;
+      }
+    }
+    setError('');
+    // The first scan looks back one week; later scans start where the last one ended.
+    onUpdateProfile({
+      ...profile,
+      smsCapture: { enabled: next, lastScanAt: next ? Date.now() - 7 * 24 * 3600 * 1000 : undefined },
+    });
+  }
+
   function saveBudget(confirmed = false) {
     const value = parseAmount(monthlyBudget);
     if (!value) return setError('Enter a monthly budget of at least ₹1.');
@@ -276,6 +293,7 @@ export function ProfileModal({
             </View>
           </View>
 
+          {error ? <Text style={styles.error}>{error}</Text> : null}
           <View style={styles.group}>
             <Row icon="wallet-outline" title="Monthly budget" value={formatINR(profile.monthlyBudget)} onPress={() => goTo('budget')} />
             <Row
@@ -284,14 +302,26 @@ export function ProfileModal({
               value={cashEnabled ? `On · ${formatReminderHour(cashHour)}` : 'Off'}
               onPress={() => goTo('reminders')}
             />
+            {canReadSms && (
+              <Row
+                icon="chatbubble-ellipses-outline"
+                title="Auto-capture bank SMS"
+                value={profile.smsCapture?.enabled ? 'On · suggests entries when you open the app' : 'Off'}
+                right={
+                  <Switch
+                    value={Boolean(profile.smsCapture?.enabled)}
+                    onValueChange={toggleSmsCapture}
+                    trackColor={{ false: '#D5DBE3', true: Colors.primaryTint }}
+                    thumbColor={profile.smsCapture?.enabled ? Colors.primary : '#FFFFFF'}
+                  />
+                }
+              />
+            )}
             <Row
               icon="business-outline"
               title="Linked accounts"
               value={`${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`}
-              onPress={() => {
-                onClose();
-                onOpenAccounts();
-              }}
+              onPress={onOpenAccounts}
             />
           </View>
 

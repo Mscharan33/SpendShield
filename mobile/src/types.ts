@@ -164,6 +164,8 @@ export interface UserProfile {
   hasCompletedOnboarding: boolean;
   joinedDate: string;
   cashReminder?: CashReminderSettings;
+  /** Android only: suggest entries from bank texts when the app opens. */
+  smsCapture?: { enabled: boolean; lastScanAt?: number };
   /** Colour of the profile avatar. */
   avatarColor?: string;
   /** Picture chosen from the camera or gallery, stored on this phone. */

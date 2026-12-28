@@ -9,6 +9,8 @@ import {
   parseBankStatementCSV,
   ParsedCSVRow,
 } from '../lib/finance';
+import { SAMPLE_BANK_MESSAGES, parseBankMessages } from '../lib/bankMessages';
+import { todayISO } from '../lib/format';
 import { formatINR, generateId } from '../lib/format';
 import { Colors } from '../theme';
 import { FormError, SheetModal, formStyles } from './ui';
@@ -51,7 +53,14 @@ export function AccountsModal({
   const [csvText, setCsvText] = useState('');
   const [importAccountId, setImportAccountId] = useState(state.accounts[0]?.id ?? '');
   const [addError, setAddError] = useState('');
-  const parsedRows = useMemo<ParsedCSVRow[]>(() => parseBankStatementCSV(csvText), [csvText]);
+  const csvRows = useMemo<ParsedCSVRow[]>(() => parseBankStatementCSV(csvText), [csvText]);
+  // Not a CSV? Treat the paste as bank SMS or UPI alerts, read on this phone.
+  const messageRows = useMemo<ParsedCSVRow[]>(
+    () => (csvRows.length === 0 ? parseBankMessages(csvText, todayISO()) : []),
+    [csvText, csvRows.length]
+  );
+  const fromMessages = csvRows.length === 0 && messageRows.length > 0;
+  const parsedRows = fromMessages ? messageRows : csvRows;
   // The chosen account may have been deleted since it was picked.
   const targetAccountId = state.accounts.some((a) => a.id === importAccountId)
     ? importAccountId
@@ -75,7 +84,9 @@ export function AccountsModal({
     });
   }, [parsedRows, state.transactions, targetAccountId]);
   const duplicateCount = parsedRows.length - newRows.length;
-  const unreadCount = Math.max(
+  const unreadCount = fromMessages
+    ? 0
+    : Math.max(
     0,
     csvText.split(/\r?\n/).filter((l) => l.trim() && !isHeaderLine(l)).length -
       parsedRows.length
@@ -94,7 +105,7 @@ export function AccountsModal({
       isNecessary: ['Groceries', 'Rent & Housing', 'Bills & Utilities', 'Health'].includes(
         row.category
       ),
-      paymentMethod: 'NetBanking',
+      paymentMethod: /upi|vpa/i.test(row.raw) ? 'UPI' : 'NetBanking',
       imported: true,
     }));
     onImportTransactions(newTxs);
@@ -158,7 +169,7 @@ export function AccountsModal({
           onPress={() => setTab('import')}
           style={[styles.segBtn, tab === 'import' && styles.segBtnActive]}
         >
-          <Text style={[styles.segText, tab === 'import' && styles.segTextActive]}>Import CSV</Text>
+          <Text style={[styles.segText, tab === 'import' && styles.segTextActive]}>Import</Text>
         </TouchableOpacity>
       </View>
 
@@ -307,17 +318,20 @@ export function AccountsModal({
       {tab === 'import' ? (
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={formStyles.label}>Paste bank CSV</Text>
-            <TouchableOpacity onPress={() => setCsvText(SAMPLE_CSV)}>
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: Colors.primaryDark }}>
-                Load sample CSV
-              </Text>
-            </TouchableOpacity>
+            <Text style={formStyles.label}>Paste bank CSV or SMS alerts</Text>
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              <TouchableOpacity onPress={() => setCsvText(SAMPLE_CSV)}>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: Colors.primaryDark }}>Sample CSV</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setCsvText(SAMPLE_BANK_MESSAGES)}>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: Colors.primaryDark }}>Sample SMS</Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <TextInput
             style={[formStyles.input, { height: 110, textAlignVertical: 'top', fontSize: 12 }]}
             multiline
-            placeholder="Date,Description,Amount,Type"
+            placeholder={"Paste a bank statement (Date,Description,Amount,Type)\nor copy your bank and UPI SMS alerts here"}
             value={csvText}
             onChangeText={setCsvText}
           />
