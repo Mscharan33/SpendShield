@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -86,6 +87,9 @@ const SLIDES = [
 
 export function OnboardingOverlay({ open, setup = false, onFinish }: OnboardingOverlayProps) {
   const insets = useSafeAreaInsets();
+  const { height: winHeight } = useWindowDimensions();
+  // Short windows get a smaller hero so the whole welcome fits on one screen.
+  const compact = winHeight < 780;
   const [mode, setMode] = useState<Mode>(setup ? 'welcome' : 'tour');
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
@@ -131,7 +135,7 @@ export function OnboardingOverlay({ open, setup = false, onFinish }: OnboardingO
         <View style={styles.welcomeRoot}>
           <View style={styles.welcomeColumn}>
           <ScrollView
-            style={{ flex: 1 }}
+            style={[{ flex: 1 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
             contentContainerStyle={styles.welcomeScroll}
             showsVerticalScrollIndicator={false}
           >
@@ -139,9 +143,12 @@ export function OnboardingOverlay({ open, setup = false, onFinish }: OnboardingO
               colors={['#2F5BEA', '#1E3FB8']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[styles.welcomeHero, { paddingTop: Math.max(28, insets.top + 18) }]}
+              style={[
+                styles.welcomeHero,
+                { paddingTop: Math.max(compact ? 18 : 28, insets.top + (compact ? 10 : 18)), paddingBottom: compact ? 22 : 32 },
+              ]}
             >
-              <View style={styles.welcomeBrandRow}>
+              <View style={[styles.welcomeBrandRow, compact && { marginBottom: 8 }]}>
                 <View style={styles.welcomeLogoWrap}>
                   <SpendShieldLogo size={26} />
                 </View>
@@ -149,16 +156,18 @@ export function OnboardingOverlay({ open, setup = false, onFinish }: OnboardingO
               </View>
 
               <View style={styles.welcomeArtWrap}>
-                <GullakArt size={156} />
+                <GullakArt size={compact ? 100 : 156} />
               </View>
 
-              <Text style={styles.welcomeTitle}>Your money,{'\n'}calm and clear.</Text>
+              <Text style={[styles.welcomeTitle, compact && { fontSize: 26, lineHeight: 31 }]}>
+                Your money,{'\n'}calm and clear.
+              </Text>
               <Text style={styles.welcomeSub}>
                 Track UPI, cash, bills, and Gullak goals — just by talking.
               </Text>
             </LinearGradient>
 
-            <View style={styles.highlightsWrap}>
+            <View style={[styles.highlightsWrap, compact && { paddingVertical: 16, gap: 12 }]}>
               {HIGHLIGHTS.map((item) => (
                 <View key={item.title} style={styles.highlightRow}>
                   <View style={styles.highlightIcon}>
@@ -374,7 +383,6 @@ const styles = StyleSheet.create({
   },
   welcomeHero: {
     paddingHorizontal: 24,
-    paddingBottom: 32,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     alignItems: 'center',
