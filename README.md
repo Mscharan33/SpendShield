@@ -142,11 +142,11 @@ Get your key from [Sarvam Indus](https://indus.sarvam.ai/key-management).
 
 ## Demo
 
-Home, Smart Fill turning "Zomato pe 350 kharch kiye" into a filled expense, Leaks, Gullak, Payments, Lend, the Profile tab, and bank SMS import:
+A silent walkthrough of every module: the welcome screen, Home, Smart Fill turning "Zomato pe 350 kharch kiye" into a filled expense, Leaks, Gullak and the 365-day savings challenge, Payments, Lend, Profile, and bank SMS import:
 
-<img src="demo/spendshield-demo.gif" alt="SpendShield demo: Home, Smart Fill, Leaks, Gullak, Payments, Lend, Profile and bank SMS import" width="300">
+<img src="demo/spendshield-demo.gif" alt="SpendShield demo: welcome, Home, Smart Fill, Leaks, Gullak, 365-day challenge, Payments, Lend, Profile and bank SMS import" width="300">
 
-Full video: [`demo/spendshield-demo.mp4`](demo/spendshield-demo.mp4)
+Full video (about one minute, no sound): [`demo/spendshield-demo.mp4`](demo/spendshield-demo.mp4)
 
 ### Build an Android APK
 

@@ -32,8 +32,8 @@ function cleanName(raw: string): string {
     .replace(/[^\w&.'\s-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  // Bank texts shout in capitals; show names the way people write them.
-  if (name === name.toUpperCase()) {
+  // Bank texts shout in capitals (or give lowercase UPI handles); show names the way people write them.
+  if (name === name.toUpperCase() || name === name.toLowerCase()) {
     name = name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   }
   return name.slice(0, 40);
