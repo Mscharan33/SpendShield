@@ -15,6 +15,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/seed';
 import { guessCategory } from '../lib/finance';
 import { generateId, todayISO } from '../lib/format';
 import { isSarvamConfigured, parseNaturalExpense, transcribeAudio } from '../lib/sarvam';
+import { parseExpenseOffline } from '../lib/localParse';
 import { haptics } from '../lib/haptics';
 import { MAX_RECORDING_MS, startRecording, stopRecording } from '../lib/audio';
 import { Colors } from '../theme';
@@ -101,7 +102,29 @@ export function QuickAddModal({
       );
     } catch (e) {
       if (requestId !== parseRequest.current) return;
-      setError(e instanceof Error ? e.message : 'Sarvam parse failed.');
+      // The AI could not be reached: read simple entries on the phone so the app still works.
+      const offline = parseExpenseOffline(raw, guessCategory);
+      if (offline) {
+        setType(offline.type);
+        setAmount(String(offline.amount));
+        setMerchant(offline.merchant);
+        setCategory(offline.category);
+        setIsNecessary(offline.isNecessary);
+        if (offline.paymentMethod) {
+          setPaymentMethod(offline.paymentMethod);
+          if (offline.paymentMethod === 'Cash') {
+            const cashAcc = accounts.find((a) => a.type === 'cash');
+            if (cashAcc) setAccountId(cashAcc.id);
+          }
+        }
+        setNote(raw);
+        setAiInput('');
+        setAiSuccess(
+          `AI unavailable, filled on your phone: ${offline.merchant} · ₹${offline.amount} · ${offline.category}. Please check it.`
+        );
+      } else {
+        setError(e instanceof Error ? e.message : 'Sarvam parse failed.');
+      }
     } finally {
       if (requestId === parseRequest.current) setAiParsing(false);
     }

@@ -576,28 +576,30 @@ export interface ParsedCSVRow {
 
 export function guessCategory(merchant: string): string {
   const m = merchant.toLowerCase();
-  if (/zomato|swiggy|cafe|chai|starbucks|burger|pizza|biryani|restaurant|kfc|mcdonald/.test(m)) {
+  // Order matters: a specific match must win over a broader one ("Amazon Prime" is a subscription, not Shopping).
+  // Short words start at a word boundary so "Current Account" is not rent and "Coca-Cola" is not Ola.
+  if (/netflix|spotify|youtube|\bprime\b|hotstar|jiohotstar|icloud|google one/.test(m)) {
+    return 'Subscriptions';
+  }
+  if (/zomato|swiggy|\bcafe|\bchai|starbucks|burger|pizza|biryani|restaurant|\bkfc|mcdonald/.test(m)) {
     return 'Food & Dining';
   }
-  if (/blinkit|zepto|instamart|bigbasket|dmart|grocery|supermarket|fresh/.test(m)) {
+  if (/blinkit|zepto|instamart|bigbasket|dmart|grocery|supermarket|\bfresh\b/.test(m)) {
     return 'Groceries';
   }
-  if (/uber|ola|rapido|metro|irctc|redbus|petrol|fuel|hpcl|bpcl|fastag/.test(m)) {
+  if (/\buber|\bola(?:cabs)?\b|rapido|\bmetro|irctc|redbus|petrol|\bfuel|hpcl|bpcl|fastag/.test(m)) {
     return 'Transport';
   }
   if (/amazon|flipkart|myntra|ajio|nykaa|croma|decathlon/.test(m)) {
     return 'Shopping';
   }
-  if (/netflix|spotify|youtube|prime|hotstar|jiohotstar|icloud|google one/.test(m)) {
-    return 'Subscriptions';
-  }
-  if (/airtel|jio|bescom|electricity|broadband|wifi|gas|bill|recharge/.test(m)) {
+  if (/airtel|\bjio\b|bescom|electricity|broadband|wifi|\bgas\b|\bbill|recharge/.test(m)) {
     return 'Bills & Utilities';
   }
-  if (/rent|nobroker|maintenance|society/.test(m)) {
+  if (/\brent|nobroker|maintenance|society/.test(m)) {
     return 'Rent & Housing';
   }
-  if (/pharmacy|apollo|1mg|hospital|clinic|doctor|health/.test(m)) {
+  if (/pharmacy|apollo|1mg|hospital|clinic|doctor|\bhealth/.test(m)) {
     return 'Health';
   }
   if (/salary|payroll|neft.*sal|stipend/.test(m)) {

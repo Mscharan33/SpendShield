@@ -615,6 +615,9 @@ const styles = StyleSheet.create({
   },
   scrim: { backgroundColor: 'rgba(15,23,42,0.48)' },
   sheet: {
+    width: '100%',
+    maxWidth: 430,
+    alignSelf: 'center',
     backgroundColor: Colors.surfaceMuted,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,

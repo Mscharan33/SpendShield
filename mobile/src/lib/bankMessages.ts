@@ -87,9 +87,16 @@ export function parseBankMessages(text: string, today: string): ParsedCSVRow[] {
   const rows: ParsedCSVRow[] = [];
   for (const msg of splitMessages(text)) {
     if (/\botp\b|one.time password|do not share/i.test(msg)) continue;
-    const amountMatch = msg.match(/(?:rs\.?|inr|₹)[:\s]*([\d,]+(?:\.\d{1,2})?)/i);
-    if (!amountMatch) continue;
-    const amount = Math.round(Number(amountMatch[1].replace(/,/g, '')));
+    // The transaction amount is the first one that is not a balance ("Avl bal Rs 5,000").
+    let amountText: string | null = null;
+    for (const m of msg.matchAll(/(?:rs\.?|inr|₹)[:\s]*([\d,]+(?:\.\d{1,2})?)/gi)) {
+      const before = msg.slice(Math.max(0, (m.index ?? 0) - 16), m.index ?? 0);
+      if (/bal|avl|available|limit/i.test(before)) continue;
+      amountText = m[1];
+      break;
+    }
+    if (!amountText) continue;
+    const amount = Math.round(Number(amountText.replace(/,/g, '')));
     if (!amount || amount <= 0) continue;
 
     const debitAt = msg.search(

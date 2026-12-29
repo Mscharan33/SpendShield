@@ -158,6 +158,16 @@ npx eas-cli login
 npx eas-cli build -p android --profile preview
 ```
 
+## Roadmap: what comes next
+
+These are ideas for after the hackathon. None of them is built yet, so please read them as plans, not features.
+
+- **Bank SMS auto-capture, beta.** A first version exists on Android (a local Kotlin module that reads bank texts on the phone). It still needs testing on real devices and across more Indian bank formats before it is ready.
+- **Hosted proxy for everyone.** The Sarvam key already stays on a small server, not in the app. The next step is making it production-ready with per-user limits and sign-in, so a public release cannot be abused.
+- **One-tap UPI AutoPay cancel.** Today the app flags unused subscriptions and lets you log a cancellation. The plan is a guided flow that takes you straight to the right place in your UPI app to cancel.
+- **More Indian languages through Sarvam.** Smart Fill and voice entry for more languages and mixed speech such as Hinglish, plus spoken replies in the user's language.
+- **Smarter savings nudges.** Suggest the daily amount for the 365-day challenge from the user's real spending, and send a gentle reminder when a day is missed.
+
 ## Privacy Note
 
 Your ledger is stored **locally on your device** (`AsyncStorage` on mobile, `localStorage` on web). No bank credentials or account logins are required.

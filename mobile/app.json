@@ -27,7 +27,14 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "SpendShield",
+      "shortName": "SpendShield",
+      "description": "Track spending, catch money leaks and save with a Gullak.",
+      "themeColor": "#2F5BEA",
+      "backgroundColor": "#F4F6F9",
+      "bundler": "metro",
+      "output": "single"
     },
     "platforms": [
       "ios",

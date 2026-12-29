@@ -140,7 +140,7 @@ export function ChallengeModal({ open, onClose, challenge, onChange, onToast }: 
   const insets = useSafeAreaInsets();
   const toast = useContext(ToastContext);
   const { width: winWidth } = useWindowDimensions();
-  const contentWidth = Math.min(winWidth, 560) - 36;
+  const contentWidth = Math.min(winWidth, 430) - 36;
 
   const today = todayISO();
   const schedule = useMemo(() => (challenge ? buildSchedule(challenge, today) : null), [challenge, today]);
@@ -995,7 +995,7 @@ function Legend({ color, label, border }: { color: string; label: string; border
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.canvas },
-  column: { padding: 18, gap: 14, alignSelf: 'center', width: '100%', maxWidth: 560 },
+  column: { padding: 18, gap: 14, alignSelf: 'center', width: '100%', maxWidth: 430 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1003,6 +1003,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 12,
     backgroundColor: Colors.canvas,
+    width: '100%',
+    maxWidth: 430,
+    alignSelf: 'center',
   },
   backBtn: {
     width: 38,

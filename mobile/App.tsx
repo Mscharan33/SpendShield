@@ -19,6 +19,7 @@ import {
 } from './src/types';
 import { createEmptyState, createSeedState } from './src/data/seed';
 import { loadState, saveState } from './src/lib/storage';
+import { WebFrame } from './src/components/WebFrame';
 import {
   DEFAULT_CASH_REMINDER_HOUR,
   addCashReminderTapListener,
@@ -635,9 +636,11 @@ function SpendShieldApp() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <ErrorBoundary>
-        <SpendShieldApp />
-      </ErrorBoundary>
+      <WebFrame>
+        <ErrorBoundary>
+          <SpendShieldApp />
+        </ErrorBoundary>
+      </WebFrame>
     </SafeAreaProvider>
   );
 }

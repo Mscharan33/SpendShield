@@ -129,6 +129,7 @@ export function OnboardingOverlay({ open, setup = false, onFinish }: OnboardingO
     return (
       <Modal visible={open} animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
         <View style={styles.welcomeRoot}>
+          <View style={styles.welcomeColumn}>
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={styles.welcomeScroll}
@@ -204,6 +205,7 @@ export function OnboardingOverlay({ open, setup = false, onFinish }: OnboardingO
               <Text style={styles.tourLinkText}>Take a quick tour</Text>
               <Ionicons name="chevron-forward" size={14} color="#475467" />
             </TouchableOpacity>
+          </View>
           </View>
         </View>
       </Modal>
@@ -355,6 +357,14 @@ export function OnboardingOverlay({ open, setup = false, onFinish }: OnboardingO
 }
 
 const styles = StyleSheet.create({
+  welcomeColumn: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 430,
+    alignSelf: 'center',
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+  },
   welcomeRoot: {
     flex: 1,
     backgroundColor: '#FFFFFF',
