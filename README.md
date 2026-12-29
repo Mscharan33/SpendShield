@@ -18,6 +18,7 @@ Built for the **Sarvam AI Year-End Hackathon (Dec 25–30)** · Track: **Resolut
 - **Lend (`LendScreen`)** — "You will get" and "You owe" ledgers, partial and full repayments, overdue badges and one-tap polite reminders.
 - **Profile tab (`ProfileModal`)** — Full-screen profile with photo, camera or animated avatar, stats (entries, streak, saved), budget, reminders, export and privacy pages.
 - **Voice and AI (Sarvam)** — Smart Fill, voice entry (Saaras), AI coach, translation (Mayura) and spoken replies (Bulbul).
+  - **Smart Fill** turns "Zomato pe 350 kharch kiye" into an amount, merchant, category and payment method. It was tested with typed text in English plus 10 Indian languages (Hindi, Telugu, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia), including mixed with English, powered by Sarvam AI.
 - **Import** — Paste a bank CSV, or paste bank and UPI **SMS alerts**: they are read on the phone into transactions. On an Android build, optional **auto-capture** reads bank texts when the app opens and asks you to review them first.
 - **First-run flow** — 4-slide tour, a short setup, and an empty start with a Get started checklist (sample data is optional).
 - **Careful by design** — Pause, edit, mark paid, deposits and repayments ask for confirmation. Deletes and resets always do.
@@ -167,7 +168,7 @@ These are ideas for after the hackathon. None of them is built yet, so please re
 - **Bank SMS auto-capture, beta.** A first version exists on Android (a local Kotlin module that reads bank texts on the phone). It still needs testing on real devices and across more Indian bank formats before it is ready.
 - **Hosted proxy for everyone.** The Sarvam key already stays on a small server, not in the app. The next step is making it production-ready with per-user limits and sign-in, so a public release cannot be abused.
 - **One-tap UPI AutoPay cancel.** Today the app flags unused subscriptions and lets you log a cancellation. The plan is a guided flow that takes you straight to the right place in your UPI app to cancel.
-- **More Indian languages through Sarvam.** Smart Fill and voice entry for more languages and mixed speech such as Hinglish, plus spoken replies in the user's language.
+- **Wider language testing.** Test voice entry in every supported language, and add spoken replies in the user's own language.
 - **Smarter savings nudges.** Suggest the daily amount for the 365-day challenge from the user's real spending, and send a gentle reminder when a day is missed.
 
 ## Privacy Note
