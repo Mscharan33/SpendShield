@@ -142,6 +142,8 @@ Get your key from [Sarvam Indus](https://indus.sarvam.ai/key-management).
 
 ## Demo
 
+**Live demo:** https://spendshield-demo.vercel.app (best on a phone, or any browser: it shows as a phone-sized screen). Tap "Explore with sample data" to see it filled in.
+
 A silent walkthrough of every module: the welcome screen, Home, Smart Fill turning "Zomato pe 350 kharch kiye" into a filled expense, Leaks, Gullak and the 365-day savings challenge, Payments, Lend, Profile, and bank SMS import:
 
 <img src="demo/spendshield-demo.gif" alt="SpendShield demo: welcome, Home, Smart Fill, Leaks, Gullak, 365-day challenge, Payments, Lend, Profile and bank SMS import" width="300">
