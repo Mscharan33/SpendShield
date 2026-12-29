@@ -44,9 +44,10 @@ function findMerchant(text: string, type: 'expense' | 'income'): string {
     type === 'expense'
       ? [
           /\bto\s+(?:VPA\s+)?([\w.-]+@[\w.-]+)/i,
-          /(?:paid|sent|transferred|trf|transfer)\s+to\s+(.+?)(?:\s+(?:on|via|ref|upi|from|using|at|txn|bal|avl|available)\b|[.;]|$)/i,
+          /(?:paid|sent|transferred|trf|transfer|debited|txn)\s+(?:to|towards)\s+(.+?)(?:\s+(?:on|via|ref|upi|from|using|at|txn|bal|avl|available|not)\b|[.;]|$)/i,
+          /\bto\s+([A-Za-z][A-Za-z0-9 &.'-]{1,40}?)(?:\s+(?:on|via|ref|upi|from|using|at|txn|bal|avl|available|not)\b|[.;]|$)/i,
           /(?:\bat|towards)\s+(.+?)(?:\s+(?:on|via|ref|upi|from|using|txn|bal|avl|available)\b|[.;]|$)/i,
-          /UPI\/(?:P2[AM]|\d+)\/\d+\/([^/\s]+)/i,
+          /UPI\/(?:P2[AM]|DR|\d+)\/\d+\/([^/\s]+)/i,
           /Info:\s*(?:UPI\/)?([^/\n]+?)(?:\/|\.|$)/i,
         ]
       : [
@@ -86,13 +87,15 @@ export function parseBankMessages(text: string, today: string): ParsedCSVRow[] {
   const rows: ParsedCSVRow[] = [];
   for (const msg of splitMessages(text)) {
     if (/\botp\b|one.time password|do not share/i.test(msg)) continue;
-    const amountMatch = msg.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i);
+    const amountMatch = msg.match(/(?:rs\.?|inr|₹)[:\s]*([\d,]+(?:\.\d{1,2})?)/i);
     if (!amountMatch) continue;
     const amount = Math.round(Number(amountMatch[1].replace(/,/g, '')));
     if (!amount || amount <= 0) continue;
 
-    const debitAt = msg.search(/debited|\bdebit\b|spent|paid|\bsent\b|withdrawn|purchase|payment of/i);
-    const creditAt = msg.search(/credited|\bcredit\b|received|deposited|refund/i);
+    const debitAt = msg.search(
+      /debited|\bdebit\b|\bdr\b|spent|paid|\bsent\b|transferred|\btrf\b|\btransfer\b|deducted|withdrawn|purchase|payment of|txn of/i
+    );
+    const creditAt = msg.search(/credited|\bcredit\b|\bcr\b|received|recd|rec'd|deposited|refund/i);
     if (debitAt < 0 && creditAt < 0) continue;
     const type: 'expense' | 'income' =
       debitAt >= 0 && (creditAt < 0 || debitAt < creditAt) ? 'expense' : 'income';

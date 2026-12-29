@@ -33,11 +33,14 @@ export async function hasSmsPermission(): Promise<boolean> {
   return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_SMS);
 }
 
-/** Bank texts come from named senders such as VM-HDFCBK. Personal numbers are never read. */
-function isBankSender(address: string): boolean {
+/**
+ * Bank texts come from named senders such as VM-HDFCBK, AD-ICICIT-S, or JX-SBIUPI-T
+ * (TRAI DLT headers add a -S/-T/-P/-G suffix). Personal phone numbers are never read.
+ */
+export function isBankSender(address: string): boolean {
   const a = address.trim();
-  if (/^\+?\d[\d\s-]*$/.test(a)) return false;
-  return /^[A-Z]{2}-[A-Z0-9]{3,10}$/i.test(a) || /^[A-Z][A-Z0-9]{4,10}$/i.test(a);
+  if (!a || /^\+?\d[\d\s-]*$/.test(a)) return false;
+  return /^[A-Z0-9]{2}-[A-Z0-9]{3,12}(?:-[A-Z0-9])?$/i.test(a) || /^[A-Z][A-Z0-9]{4,12}$/i.test(a);
 }
 
 function localISO(ms: number): string {

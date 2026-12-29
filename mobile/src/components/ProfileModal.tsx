@@ -21,6 +21,7 @@ interface ProfileModalProps {
   accounts?: Account[];
   goals?: SavingsGoal[];
   onUpdateProfile: (profile: UserProfile) => void;
+  onScanSmsNow?: () => void;
   onOpenAccounts: () => void;
   onLoadEmptyState: () => void;
   onResetDemoData: () => void;
@@ -98,6 +99,7 @@ export function ProfileModal({
   accounts = [],
   goals = [],
   onUpdateProfile,
+  onScanSmsNow,
   onOpenAccounts,
   onLoadEmptyState,
   onResetDemoData,
@@ -198,6 +200,7 @@ export function ProfileModal({
       ...profile,
       smsCapture: { enabled: next, lastScanAt: next ? Date.now() - 7 * 24 * 3600 * 1000 : undefined },
     });
+    if (next && onScanSmsNow) onScanSmsNow();
   }
 
   function saveBudget(confirmed = false) {
@@ -303,19 +306,29 @@ export function ProfileModal({
               onPress={() => goTo('reminders')}
             />
             {canReadSms && (
-              <Row
-                icon="chatbubble-ellipses-outline"
-                title="Auto-capture bank SMS"
-                value={profile.smsCapture?.enabled ? 'On · suggests entries when you open the app' : 'Off'}
-                right={
-                  <Switch
-                    value={Boolean(profile.smsCapture?.enabled)}
-                    onValueChange={toggleSmsCapture}
-                    trackColor={{ false: '#D5DBE3', true: Colors.primaryTint }}
-                    thumbColor={profile.smsCapture?.enabled ? Colors.primary : '#FFFFFF'}
+              <>
+                <Row
+                  icon="chatbubble-ellipses-outline"
+                  title="Auto-capture bank SMS"
+                  value={profile.smsCapture?.enabled ? 'On · suggests entries when you open the app' : 'Off'}
+                  right={
+                    <Switch
+                      value={Boolean(profile.smsCapture?.enabled)}
+                      onValueChange={toggleSmsCapture}
+                      trackColor={{ false: '#D5DBE3', true: Colors.primaryTint }}
+                      thumbColor={profile.smsCapture?.enabled ? Colors.primary : '#FFFFFF'}
+                    />
+                  }
+                />
+                {profile.smsCapture?.enabled && onScanSmsNow && (
+                  <Row
+                    icon="scan-outline"
+                    title="Scan bank messages now"
+                    value="Checks the last 30 days on this phone"
+                    onPress={onScanSmsNow}
                   />
-                }
-              />
+                )}
+              </>
             )}
             <Row
               icon="business-outline"

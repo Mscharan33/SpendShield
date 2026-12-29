@@ -101,25 +101,42 @@ function SpendShieldApp() {
     });
   }, [state]);
 
-  // Look for new bank texts when the app opens and whenever it comes back to the front.
+  // Look for new bank texts when the app opens, comes back to the front, or when requested manually.
   const stateRef = useRef<AppState | null>(null);
   stateRef.current = state;
-  async function scanSms() {
+  const pendingScanAt = useRef<number | null>(null);
+
+  async function scanSms(options?: { manual?: boolean; forceEnabled?: boolean; sinceMs?: number }) {
     const current = stateRef.current;
-    if (!canReadSms || scanning.current || !current?.profile.smsCapture?.enabled) return;
-    if (!current.profile.hasCompletedOnboarding) return;
+    const enabled = options?.forceEnabled || current?.profile.smsCapture?.enabled;
+    if (!canReadSms || scanning.current || !current || !enabled) return;
+    if (!options?.manual && !current.profile.hasCompletedOnboarding) return;
     scanning.current = true;
     try {
-      if (!(await hasSmsPermission())) return;
-      const since = current.profile.smsCapture.lastScanAt ?? Date.now() - 7 * 24 * 3600 * 1000;
+      if (!(await hasSmsPermission())) {
+        if (options?.manual) showToast('Allow SMS permission first to scan bank messages.');
+        return;
+      }
+      const since =
+        options?.sinceMs ??
+        (options?.manual
+          ? Date.now() - 30 * 24 * 3600 * 1000
+          : current.profile.smsCapture?.lastScanAt ?? Date.now() - 7 * 24 * 3600 * 1000);
       const started = Date.now();
       const drafts = await scanBankSms(since, current.accounts, current.transactions, () => generateId('sms'));
-      setState((prev) =>
-        prev ? { ...prev, profile: { ...prev.profile, smsCapture: { enabled: true, lastScanAt: started } } } : prev
-      );
-      if (drafts.length > 0) setSmsDrafts(drafts);
+      if (drafts.length > 0) {
+        pendingScanAt.current = started;
+        setSmsDrafts(drafts);
+      } else {
+        setState((prev) =>
+          prev
+            ? { ...prev, profile: { ...prev.profile, smsCapture: { enabled: true, lastScanAt: started } } }
+            : prev
+        );
+        if (options?.manual) showToast('No new bank or UPI messages found.');
+      }
     } catch {
-      // Reading texts is a bonus; a failure must never get in the way of using the app.
+      if (options?.manual) showToast('Could not read SMS messages on this device.');
     } finally {
       scanning.current = false;
     }
@@ -135,6 +152,8 @@ function SpendShieldApp() {
   }, [hasState]);
 
   function handleAddSmsDrafts(selected: SmsDraft[]) {
+    const scanAt = pendingScanAt.current ?? Date.now();
+    pendingScanAt.current = null;
     if (selected.length > 0) {
       const txs: Transaction[] = selected.map((d) => ({
         id: generateId('imp'),
@@ -145,11 +164,29 @@ function SpendShieldApp() {
         category: d.row.category,
         accountId: d.accountId,
         isNecessary: ['Groceries', 'Rent & Housing', 'Bills & Utilities', 'Health'].includes(d.row.category),
-        paymentMethod: /upi|vpa/i.test(d.row.raw) ? 'UPI' : 'NetBanking',
+        paymentMethod: /autopay|mandate|e-?nach/i.test(d.row.raw)
+          ? 'Auto-Pay'
+          : /\bcard\b/i.test(d.row.raw)
+            ? 'Card'
+            : /upi|vpa|gpay|phonepe|paytm/i.test(d.row.raw)
+              ? 'UPI'
+              : 'NetBanking',
         imported: true,
       }));
-      setState((prev) => (prev ? { ...prev, transactions: [...txs, ...prev.transactions] } : prev));
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              profile: { ...prev.profile, smsCapture: { enabled: true, lastScanAt: scanAt } },
+              transactions: [...txs, ...prev.transactions],
+            }
+          : prev
+      );
       showToast(`Added ${txs.length} ${txs.length === 1 ? 'entry' : 'entries'} from bank messages`);
+    } else {
+      setState((prev) =>
+        prev ? { ...prev, profile: { ...prev.profile, smsCapture: { enabled: true, lastScanAt: scanAt } } } : prev
+      );
     }
     setSmsDrafts([]);
   }
@@ -484,6 +521,7 @@ function SpendShieldApp() {
           accounts={state.accounts}
           goals={state.goals}
           onUpdateProfile={handleUpdateProfile}
+          onScanSmsNow={() => scanSms({ manual: true, forceEnabled: true })}
           onOpenAccounts={() => setAccountsOpen(true)}
           onLoadEmptyState={() => {
             canSave.current = true;
