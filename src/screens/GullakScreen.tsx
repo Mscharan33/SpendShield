@@ -15,7 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { AppState, GoalContribution, GoalStatus, SavingsGoal } from '../types';
+import { AppState, GoalContribution, GoalStatus, SavingsChallenge, SavingsGoal } from '../types';
 import { computeGoalSaved, computeGullakSummary } from '../lib/finance';
 import {
   addDaysISO,
@@ -32,6 +32,8 @@ import {
 import { GoldCoinIcon, GullakArt } from '../components/BrandIcons';
 import { InlineChip, MoneyNumber, PillProgressBar } from '../components/FinmaUI';
 import { SheetModal, inputCls, labelCls, primaryBtnCls, secondaryBtnCls } from '../components/SheetModal';
+import { confirmAction } from '../lib/confirm';
+import { ChallengeCard, ChallengeModal } from './ChallengeScreen';
 
 interface GullakScreenProps {
   state: AppState;
@@ -39,6 +41,7 @@ interface GullakScreenProps {
   onUpdateGoal: (goal: SavingsGoal) => void;
   onDeleteGoal: (goalId: string) => void;
   onAddContribution: (goalId: string, contribution: GoalContribution) => void;
+  onChallengeChange: (next: SavingsChallenge | undefined) => void;
   onToast: (message: string) => void;
 }
 
@@ -77,8 +80,10 @@ export function GullakScreen({
   onUpdateGoal,
   onDeleteGoal,
   onAddContribution,
+  onChallengeChange,
   onToast,
 }: GullakScreenProps) {
+  const [challengeOpen, setChallengeOpen] = useState(false);
   const [filter, setFilter] = useState<'all' | GoalStatus>('all');
   const [coinBurstKey, setCoinBurstKey] = useState(0);
   const [lastDropAmount, setLastDropAmount] = useState<number | null>(null);
@@ -276,6 +281,8 @@ export function GullakScreen({
           Virtual savings pockets — does not debit your bank accounts automatically.
         </p>
       </header>
+
+      <ChallengeCard challenge={state.challenge} onOpen={() => setChallengeOpen(true)} />
 
       {/* FINMA #1252 — Balances Spline Card for Gullak Growth */}
       <section className="rounded-[24px] bg-white border border-[#E3E8EF] p-4.5 space-y-3">
@@ -551,6 +558,7 @@ export function GullakScreen({
               <button
                 type="button"
                 onClick={() => {
+                  if (!confirmAction(`Delete "${editingGoal.name}"?`, 'Its saved history is removed too. This cannot be undone.')) return;
                   onDeleteGoal(editingGoal.id);
                   setGoalSheetOpen(false);
                   onToast(`Deleted "${editingGoal.name}"`);
@@ -567,6 +575,14 @@ export function GullakScreen({
           </div>
         </form>
       </SheetModal>
+
+      <ChallengeModal
+        open={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        challenge={state.challenge}
+        onChange={onChallengeChange}
+        onToast={onToast}
+      />
 
       {/* Deposit into Gullak Sheet */}
       <SheetModal

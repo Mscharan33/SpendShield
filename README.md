@@ -23,7 +23,7 @@ Built for the **Sarvam AI Year-End Hackathon (Dec 25–30)** · Track: **Resolut
 - **First-run flow** — 4-slide tour, a short setup, and an empty start with a Get started checklist (sample data is optional).
 - **Careful by design** — Pause, edit, mark paid, deposits and repayments ask for confirmation. Deletes and resets always do.
 
-More detail for each module is in [`docs/`](docs/README.md).
+More detail for each module is in [`docs/`](docs/README.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
 
 ---
 
@@ -35,19 +35,22 @@ SpendShield/
 │   ├── App.tsx             # Root state, AsyncStorage persistence & navigation
 │   ├── assets/             # icons, splash, merchant logos
 │   ├── modules/sms-inbox/  # Android-only native SMS reader
+│   ├── scripts/            # export-web.sh (web build for Vercel)
 │   └── src/
 │       ├── theme.ts        # Blue brand palette
 │       ├── types.ts        # Shared domain models
 │       ├── data/seed.ts    # Realistic Indian sample data & empty state
 │       ├── lib/            # finance.ts, format.ts, storage.ts (AsyncStorage)
 │       ├── components/     # BottomNav, BrandIcons, MerchantBadge, ui & modals
-│       └── screens/        # Home, Leaks, Gullak, Alerts (Payments), Lend
-├── server/                 # Small proxy that keeps the Sarvam key off the phone
+│       └── screens/        # Home, Leaks, Gullak, Challenge, Alerts (Payments), Lend
+├── server/                 # Small proxy that keeps the Sarvam key off the phone (with tests)
 ├── docs/                   # One page per module
 ├── demo/                   # Demo video and GIF
 ├── src/                    # Original Web app (React 18 + Vite 6 + Tailwind v4)
 ├── public/                 # Web assets
 ├── package.json            # Web scripts
+├── LICENSE
+├── CONTRIBUTING.md
 └── README.md
 ```
 
@@ -59,7 +62,7 @@ SpendShield/
 - **Track:** Resolution 03 — **Save More Money**
 - **GitHub Repo (Public):** https://github.com/Mscharan33/SpendShield
 - **Registered Email / Name / Team / Discord:** *(Fill on the leaderboard update form using your Luma registration details)*
-- **Live Link:** *(To be added after deployment)*
+- **Live Link:** https://spendshield-demo.vercel.app
 - **Demo Video:** [`demo/spendshield-demo.mp4`](demo/spendshield-demo.mp4) · GIF preview below
 
 ### Sarvam AI Products
@@ -76,8 +79,8 @@ SpendShield/
 ### Daily Progress Log
 
 - **Dec 25 (Day 1):** Converted full SpendShield web UI to a **React Native (Expo SDK 52 + TypeScript)** app base in `mobile/` (all 5 screens, modals, CSV import, onboarding, AsyncStorage, SVG charts); typecheck passing with 0 errors. Next: wire **Sarvam 105B** & **Mayura / Sarvam Translate**.
-- **Dec 26–27 (Days 2–3):** Planned — **Saaras (STT)**, **Bulbul (TTS)**, **Sarvam Prism**
-- **Dec 28–30 (Days 4–5):** Planned — **Document AI**, Live Web Deploy, Demo Video & Final Submission
+- **Dec 26–27 (Days 2–3):** Wired **Saaras (STT)**, **Bulbul (TTS)** and Smart Fill; added the Sarvam proxy in `server/`.
+- **Dec 28–30 (Days 4–5):** Added the 365-Day Savings Challenge, bank SMS import, first-run flow, live web demo and demo video. **Sarvam Prism** and **Document AI** are still planned.
 
 ---
 
@@ -102,7 +105,25 @@ From the Expo menu:
 - Press **`w`** for web preview
 - Scan the QR code with **Expo Go** on your phone
 
+### Tests
+
+```bash
+cd mobile
+npm test            # challenge maths + offline Smart Fill parser
+cd ../server
+npm test            # proxy, against a fake Sarvam server (no key needed)
+```
+
+### Web demo build
+
+```bash
+cd mobile
+npm run export:web  # writes dist/ in a form Vercel serves correctly
+```
+
 ### Web App (Vite)
+
+The Vite web app is a demo. It includes the 365-Day Challenge (sample data kept in the browser, no real money), but not bank SMS import or the Sarvam AI features, since a browser cannot read SMS.
 
 ```bash
 npm install
@@ -183,8 +204,8 @@ The **mobile app's AI features send some of that data to [Sarvam AI](https://www
 | **Smart Fill** | The text you type into it |
 | **Voice entry** (Saaras) | Your recording of up to 30 seconds |
 | **Listen** (Bulbul) | The coach's reply that you ask to hear |
+| **Translation** (Mayura) | The coach's reply that you ask to translate |
 
 **Bank SMS** is read on the phone only. The text of those messages is never uploaded, and nothing is added to your ledger until you review it.
-| **Translation** | The coach's reply that you ask to translate |
 
 Nothing is sent to Sarvam unless you use one of these features. The web app has no AI features.

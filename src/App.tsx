@@ -28,6 +28,7 @@ import { LeaksScreen } from './screens/LeaksScreen';
 import { GullakScreen } from './screens/GullakScreen';
 import { AlertsScreen } from './screens/AlertsScreen';
 import { LendScreen } from './screens/LendScreen';
+import { confirmAction } from './lib/confirm';
 
 export function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -276,6 +277,7 @@ export function App() {
               onUpdateGoal={handleUpdateGoal}
               onDeleteGoal={handleDeleteGoal}
               onAddContribution={handleAddContribution}
+              onChallengeChange={(next) => setState((prev) => ({ ...prev, challenge: next }))}
               onToast={showToast}
             />
           )}
@@ -350,10 +352,12 @@ export function App() {
           onUpdateProfile={handleUpdateProfile}
           onOpenAccounts={() => setAccountsOpen(true)}
           onLoadEmptyState={() => {
+            if (!confirmAction('Clear all data?', 'Every account, entry and goal is removed.')) return;
             setState(createEmptyState(state.profile.name, state.profile.persona));
             showToast('Cleared to empty state preview');
           }}
           onResetDemoData={() => {
+            if (!confirmAction('Restore sample data?', 'Your current data is replaced.')) return;
             setState(createSeedState());
             showToast('Restored realistic sample data');
           }}

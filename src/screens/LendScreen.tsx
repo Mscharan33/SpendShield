@@ -10,6 +10,7 @@ import {
 import { addDaysISO, formatINR, formatLongDate, formatShortDate, generateId, todayISO } from '../lib/format';
 import { InlineChip, MoneyNumber } from '../components/FinmaUI';
 import { SheetModal, inputCls, labelCls, primaryBtnCls } from '../components/SheetModal';
+import { confirmAction } from '../lib/confirm';
 
 interface LendScreenProps {
   state: AppState;
@@ -543,6 +544,7 @@ export function LendScreen({
               <button
                 type="button"
                 onClick={() => {
+                  if (!confirmAction(`Delete record for ${activeLoanDetail.personName}?`, 'This cannot be undone.')) return;
                   onDeleteLoan(activeLoanDetail.id);
                   setDetailLoan(null);
                   onToast(`Deleted record for ${activeLoanDetail.personName}`);

@@ -5,6 +5,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../data/seed';
 import { guessCategory } from '../lib/finance';
 import { generateId, todayISO } from '../lib/format';
 import { SheetModal, inputCls, labelCls, primaryBtnCls } from './SheetModal';
+import { confirmAction } from '../lib/confirm';
 
 interface QuickAddSheetProps {
   open: boolean;
@@ -366,6 +367,7 @@ export function QuickAddSheet({
             <button
               type="button"
               onClick={() => {
+                if (!confirmAction('Delete this transaction?', 'This cannot be undone.')) return;
                 onDelete(editingTx.id);
                 onClose();
               }}

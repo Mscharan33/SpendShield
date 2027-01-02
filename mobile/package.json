@@ -7,7 +7,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings src/lib/challenge.test.mjs && node --experimental-strip-types --no-warnings src/lib/localParse.test.mjs",
+    "export:web": "bash scripts/export-web.sh"
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.1",

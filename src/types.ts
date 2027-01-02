@@ -174,4 +174,27 @@ export interface AppState {
   goals: SavingsGoal[];
   subscriptions: Subscription[];
   loans: LoanRecord[];
+  /** The 365-day Smart Savings Challenge (demo data in the web app). */
+  challenge?: SavingsChallenge;
+}
+
+/** One confirmed deposit into the 365-day challenge. */
+export interface ChallengeDeposit {
+  id: string;
+  amount: number; // whole rupees
+  date: string; // YYYY-MM-DD
+  /** Challenge day (1-365) this deposit was confirmed for. */
+  day?: number;
+  note?: string;
+}
+
+export interface SavingsChallenge {
+  id: string;
+  startDate: string; // YYYY-MM-DD, day 1
+  status: 'active' | 'paused';
+  pausedOn?: string;
+  planDaily: number;
+  planDays: number;
+  deposits: ChallengeDeposit[];
+  createdAt: string;
 }

@@ -7,11 +7,13 @@ One short page per part of the mobile app (`mobile/`). Each page says what the m
 | Home | [home.md](home.md) | `HomeScreen.tsx` |
 | Leaks | [leaks.md](leaks.md) | `LeaksScreen.tsx` |
 | Gullak | [gullak.md](gullak.md) | `GullakScreen.tsx` |
+| Savings Challenge | [gullak.md](gullak.md#365-day-smart-savings-challenge) | `ChallengeScreen.tsx`, `challenge.ts` |
 | Payments | [payments.md](payments.md) | `AlertsScreen.tsx` |
 | Lend | [lend.md](lend.md) | `LendScreen.tsx` |
 | Profile | [profile.md](profile.md) | `ProfileModal.tsx` (full-screen tab) |
 | Import (CSV and bank SMS) | [import.md](import.md) | `AccountsModal.tsx`, `bankMessages.ts` |
 | Voice and AI (Sarvam) | [voice-and-ai.md](voice-and-ai.md) | `sarvam.ts`, `QuickAddModal.tsx`, `SarvamCoachModal.tsx` |
+| Proxy server | [../server/README.md](../server/README.md) | `server/index.js` |
 
 ## How the app fits together
 

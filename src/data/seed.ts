@@ -1,4 +1,4 @@
-import { AppState, ExpenseCategory, UserPersona } from '../types';
+import { AppState, ExpenseCategory, SavingsChallenge, UserPersona } from '../types';
 import { addDaysISO, currentMonthKey, previousMonthKey, todayISO } from '../lib/format';
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
@@ -875,5 +875,18 @@ export function createSeedState(): AppState {
         notes: 'Return before weekend visit',
       },
     ],
+    challenge: createDemoChallenge(today),
   };
+}
+
+/** Demo data: a challenge that started 45 days ago, saving Rs 100 a day (smart plan). */
+function createDemoChallenge(today: string): SavingsChallenge {
+  const startDate = addDaysISO(today, -44);
+  const deposits = Array.from({ length: 45 }, (_, i) => ({
+    id: `chd_demo_${i + 1}`,
+    amount: 100,
+    date: addDaysISO(startDate, i),
+    day: i + 1,
+  }));
+  return { id: 'ch_demo', startDate, status: 'active', planDaily: 100, planDays: 120, deposits, createdAt: startDate };
 }

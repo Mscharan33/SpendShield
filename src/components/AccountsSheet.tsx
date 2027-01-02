@@ -8,6 +8,7 @@ import {
 } from '../lib/finance';
 import { formatINR, generateId } from '../lib/format';
 import { SheetModal, inputCls, labelCls, primaryBtnCls, secondaryBtnCls } from './SheetModal';
+import { confirmAction } from '../lib/confirm';
 
 interface AccountsSheetProps {
   open: boolean;
@@ -179,6 +180,7 @@ export function AccountsSheet({
                       <button
                         type="button"
                         onClick={() => {
+                          if (!confirmAction(`Remove ${acc.name}?`, 'Its transactions stay in your ledger.')) return;
                           onDeleteAccount(acc.id);
                           onToast(`Removed ${acc.name}`);
                         }}

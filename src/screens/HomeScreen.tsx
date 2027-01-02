@@ -44,6 +44,7 @@ import {
 } from '../lib/format';
 import { GoldCoinIcon, GullakArt } from '../components/BrandIcons';
 import { MerchantBadge } from '../components/MerchantBadge';
+import { confirmAction } from '../lib/confirm';
 
 interface HomeScreenProps {
   state: AppState;
@@ -232,6 +233,7 @@ export function HomeScreen({
   }, [state.transactions, txFilter, txSearch, accountMap]);
 
   function handleDrop500() {
+    if (!confirmAction('Add ₹500 to your Gullak?', 'This is recorded as a deposit.')) return;
     const target = selectedGoal ?? state.goals.find((g) => g.status === 'active') ?? state.goals[0];
     if (!target) {
       onNavigate('gullak');

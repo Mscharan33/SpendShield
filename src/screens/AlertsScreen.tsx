@@ -15,6 +15,7 @@ import { addDaysISO, daysBetween, formatINR, formatShortDate, generateId, todayI
 import { MerchantBadge } from '../components/MerchantBadge';
 import { CanvasKPI, InlineChip } from '../components/FinmaUI';
 import { SheetModal, inputCls, labelCls, primaryBtnCls, secondaryBtnCls } from '../components/SheetModal';
+import { confirmAction } from '../lib/confirm';
 
 interface AlertsScreenProps {
   state: AppState;
@@ -449,6 +450,7 @@ export function AlertsScreen({
               <button
                 type="button"
                 onClick={() => {
+                  if (!confirmAction(`Remove ${editing.name}?`, 'This cannot be undone.')) return;
                   onDeleteSubscription(editing.id);
                   setSheetOpen(false);
                   onToast(`Removed ${editing.name}`);
